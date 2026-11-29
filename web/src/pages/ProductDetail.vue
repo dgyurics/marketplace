@@ -20,7 +20,7 @@
             <img :src="img.url" :alt="product.name" class="gallery-image" />
           </SwiperSlide>
         </Swiper>
-        <p v-else class="image-placeholder">No photo available</p>
+        <p v-else class="image-placeholder">{{ product.id ? 'No photo available' : '' }}</p>
       </div>
 
       <div class="product-info">
