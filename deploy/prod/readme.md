@@ -10,12 +10,12 @@ cp example.env .env
 
 Edit `.env` before starting:
 
-- Set `BASE_URL` to the address you will use to access Marketplace, such as `http://192.168.1.10:8080`.
+- Set `BASE_URL` to the address people will use to access Marketplace: for example, `http://192.168.1.10:8080` on your LAN or `https://marketly.com` with a domain and HTTPS reverse proxy.
 - Set `POSTGRES_PASSWORD` to a password of your choice.
-- Set `HMAC_SECRET`, `IMGPROXY_KEY`, and `IMGPROXY_SALT` to three different secret values. You can generate each one with `openssl rand -hex 32`.
+- Set `HMAC_SECRET`, `IMGPROXY_KEY`, and `IMGPROXY_SALT` to three different secret values. Run `openssl rand -hex 32` three times from any directory, then copy one result into each setting in `.env`.
 - Configure Stripe and email with your own credentials, or set `STRIPE_ENABLED=false` and `MAIL_ENABLED=false`. To accept orders without Stripe, set `PAYMENT_ON_DELIVERY_ENABLED=true`.
 
-Marketplace listens on port `8080` by default. To change it, set `MARKETPLACE_LISTEN` in `.env` and use the same port in `BASE_URL`.
+Marketplace listens on port `8080` by default. To change it, set `MARKETPLACE_LISTEN` in `.env`. For direct LAN access, include that port in `BASE_URL`; behind a reverse proxy, use the public domain instead.
 
 ## Start
 

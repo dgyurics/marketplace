@@ -24,7 +24,6 @@ A self-hosted e-commerce framework designed for local businesses and community c
 
 * Cache-Control + ETags
 * No email required for login & registration
-* Documentation for production setup & deployment
 * Product variants (size, color, material, etc.)
 * Geographic access control via Nginx and GeoIP2
 * Product full-text search
@@ -37,7 +36,7 @@ See [Getting Started](deploy/local/readme.md) for setup instructions.
 
 ## Production Deployment
 
-Coming soon
+See [Production Deployment](deploy/prod/readme.md) for setup instructions.
 
 ## License
 
