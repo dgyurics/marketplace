@@ -99,6 +99,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.postgres
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
     logging:
       driver: json-file
       options:
