@@ -25,10 +25,8 @@ services:
           memory: 32m
           cpus: "0.10"
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
     volumes:
-      - ssl-certs:/etc/letsencrypt:ro
       - nginx-image-cache:/var/cache/nginx/images
     networks:
       - edge
@@ -74,6 +72,11 @@ services:
     build:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+        VITE_REQUEST_TIMEOUT: ${VITE_REQUEST_TIMEOUT:-30000}
+        VITE_TEST_MODE: ${VITE_TEST_MODE:-false}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
@@ -193,5 +196,4 @@ networks:
 volumes:
   postgres-data:
   images-data:
-  ssl-certs:
   nginx-image-cache:
