@@ -2,7 +2,6 @@ name: marketplace-dev
 
 services:
   nginx:
-    container_name: nginx
     build:
       context: ../../
       dockerfile: deploy/local/Dockerfile.nginx
@@ -14,7 +13,6 @@ services:
       - "80:80"
 
   postgres:
-    container_name: postgres
     build:
       context: ../../
       dockerfile: deploy/local/Dockerfile.postgres
@@ -31,7 +29,6 @@ services:
     command: postgres -c config_file=/etc/postgresql/postgresql.conf
 
   imgproxy:
-    container_name: imgproxy
     env_file:
       - .env
     build:
@@ -43,7 +40,6 @@ services:
       - ./images:/images:ro
 
   rembg:
-    container_name: rembg
     env_file:
       - .env
     ports:
@@ -55,7 +51,6 @@ services:
       test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
 
   mailpit:
-    container_name: mailpit
     build:
       context: ../../
       dockerfile: deploy/local/Dockerfile.mailpit
