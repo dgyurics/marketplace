@@ -14,8 +14,9 @@ services:
         max-size: 10m
         max-file: 5
         compress: "true"
-    env_file:
-      - .env
+    environment:
+      MARKETPLACE_TRUSTED_PROXY: ${MARKETPLACE_TRUSTED_PROXY:-127.0.0.1}
+      NGINX_ENVSUBST_FILTER: MARKETPLACE_TRUSTED_PROXY
     deploy:
       resources:
         limits:
@@ -25,10 +26,8 @@ services:
           memory: 32m
           cpus: "0.10"
     ports:
-      - "80:80"
-      - "443:443"
+      - "127.0.0.1:${MARKETPLACE_PORT:-8080}:80"
     volumes:
-      - ssl-certs:/etc/letsencrypt:ro
       - nginx-image-cache:/var/cache/nginx/images
     networks:
       - edge
@@ -193,5 +192,4 @@ networks:
 volumes:
   postgres-data:
   images-data:
-  ssl-certs:
   nginx-image-cache:
