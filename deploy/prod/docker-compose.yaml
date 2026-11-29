@@ -25,7 +25,7 @@ services:
           memory: 32m
           cpus: "0.10"
     ports:
-      - "8080:80"
+      - "${MARKETPLACE_LISTEN:-8080}:80"
     volumes:
       - nginx-image-cache:/var/cache/nginx/images
     networks:
