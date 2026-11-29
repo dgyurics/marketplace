@@ -41,7 +41,7 @@ services:
       dockerfile: deploy/prod/Dockerfile.api
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
     logging:
       driver: json-file
       options:
@@ -73,6 +73,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.web
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
     logging:
       driver: json-file
       options:
