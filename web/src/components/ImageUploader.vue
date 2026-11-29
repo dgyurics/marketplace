@@ -43,10 +43,34 @@
           </span>
         </div>
 
-        <div v-if="transformOptions.rembg || transformOptions.openai" class="checkbox-row">
+        <div v-if="transformOptions.openai">
+          <button
+            type="button"
+            class="assistant-button"
+            :disabled="uploading"
+            :aria-expanded="transform"
+            aria-controls="image-assistant"
+            @click="transform = !transform"
+          >
+            <SparklesIcon class="assistant-icon" aria-hidden="true" />
+            <span>Enhance image</span>
+          </button>
+          <div v-if="transform" id="image-assistant" class="assistant-context">
+            <textarea
+              v-model="prompt"
+              class="assistant-input"
+              aria-label="Enhancement instructions"
+              placeholder="Optional context or instructions…"
+              :disabled="uploading"
+              rows="2"
+              maxlength="4000"
+            ></textarea>
+          </div>
+        </div>
+        <div v-else-if="transformOptions.rembg" class="checkbox-row">
           <label class="checkbox-label">
             <input v-model="transform" type="checkbox" :tabindex="0" />
-            {{ transformOptions.openai ? 'Enhance image' : 'Remove background' }}
+            Remove background
           </label>
         </div>
 
@@ -58,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { SparklesIcon } from '@heroicons/vue/24/outline'
 import { ref, computed, watch } from 'vue'
 
 import LoadingSpinner from './LoadingSpinner.vue'
@@ -83,6 +108,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const selectedFile = ref<File | null>(null)
 const imageType = ref<ImageType>('gallery')
 const transform = ref(false)
+const prompt = ref('')
 const transformOptions = getAppConfig().image_transform_options
 const uploading = ref(false)
 const errorMessage = ref('')
@@ -151,7 +177,8 @@ const handleUpload = async () => {
       props.productId,
       selectedFile.value,
       imageType.value,
-      transform.value
+      transform.value,
+      prompt.value
     )
 
     successMessage.value = 'Image uploaded successfully!'
@@ -176,6 +203,7 @@ const resetForm = () => {
   selectedFile.value = null
   setDefaultImageType()
   transform.value = false
+  prompt.value = ''
   errorMessage.value = ''
   successMessage.value = ''
   if (fileInput.value) {
@@ -212,6 +240,59 @@ defineExpose({
 </script>
 
 <style scoped>
+.assistant-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--muted-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.assistant-button:hover {
+  background: transparent;
+  color: var(--text-color);
+}
+
+.assistant-button:disabled {
+  background: transparent;
+  color: var(--disabled-text-color);
+}
+
+.assistant-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.assistant-context {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.assistant-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--control-radius);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.assistant-input::placeholder {
+  color: var(--subtle-text-color);
+}
+
 .image-uploader {
   margin: 20px 0;
 }
