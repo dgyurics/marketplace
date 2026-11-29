@@ -29,7 +29,10 @@
             @click="handleUpload"
             @keydown.enter="handleUpload"
           >
-            <LoadingSpinner v-if="uploading" />
+            <template v-if="uploading">
+              <LoadingSpinner class="upload-spinner" />
+              <span>Uploading…</span>
+            </template>
             <span v-else>Upload Image</span>
           </button>
         </div>
@@ -264,6 +267,11 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+}
+
+.upload-spinner {
+  --spinner-color: var(--text-color);
 }
 
 .upload-btn:disabled {
