@@ -64,9 +64,13 @@ services:
       - edge
       - data
     depends_on:
-      - postgres
-      - imgproxy
-      - rembg
+      postgres:
+        condition: service_started
+      imgproxy:
+        condition: service_started
+      rembg:
+        condition: service_started
+        required: false
 
   web:
     build:
@@ -161,6 +165,7 @@ services:
           cpus: "0.25"
 
   rembg:
+    profiles: [rembg]
     build:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.rembg
