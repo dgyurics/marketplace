@@ -40,6 +40,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.api
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
     logging:
       driver: json-file
       options:
