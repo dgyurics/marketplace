@@ -315,6 +315,7 @@ defineExpose({
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .image-type-select {
@@ -414,7 +415,8 @@ defineExpose({
   .file-input,
   .image-type-select,
   .upload-btn {
-    min-width: 100%;
+    width: 100%;
+    min-width: 0;
   }
 }
 </style>
