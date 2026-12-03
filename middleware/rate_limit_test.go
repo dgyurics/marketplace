@@ -115,16 +115,11 @@ func TestLimit_ServiceError(t *testing.T) {
 }
 
 func TestLimitAndRecordHit_Success(t *testing.T) {
-	getHitCountCalled := false
 	recordHitCalled := false
 	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			getHitCountCalled = true
-			rl.HitCount = 3 // Below limit
-			return nil
-		},
 		RecordHitFunc: func(ctx context.Context, rl *types.RateLimit) error {
 			recordHitCalled = true
+			rl.HitCount = 5
 			return nil
 		},
 	}
@@ -143,7 +138,6 @@ func TestLimitAndRecordHit_Success(t *testing.T) {
 	handler := rateLimit.LimitAndRecordHit(nextHandler, 5, time.Hour)
 	handler.ServeHTTP(rr, req)
 
-	assert.True(t, getHitCountCalled)
 	assert.True(t, recordHitCalled)
 	assert.True(t, nextCalled)
 	assert.Equal(t, http.StatusOK, rr.Code)
@@ -151,8 +145,8 @@ func TestLimitAndRecordHit_Success(t *testing.T) {
 
 func TestLimitAndRecordHit_ExceedsLimit(t *testing.T) {
 	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			rl.HitCount = 6 // Above limit
+		RecordHitFunc: func(ctx context.Context, rl *types.RateLimit) error {
+			rl.HitCount = 6
 			return nil
 		},
 	}

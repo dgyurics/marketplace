@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
@@ -150,6 +151,59 @@ func TestGetHitCount_ExceedLimit(t *testing.T) {
 	err := repo.GetHitCount(ctx, rl)
 	assert.NoError(t, err, "Expected no error getting hit count")
 	assert.Equal(t, 4, rl.HitCount, "Expected hit count to be 4")
+}
+
+func TestRecordHit_ConcurrentLimit(t *testing.T) {
+	repo := NewRateLimitRepository(dbPool)
+	ip := generateTestIP()
+	path := generateTestEndpoint("concurrent_limit")
+	defer cleanupRateLimit(t, ip, path)
+
+	const limit = 5
+	const requests = 20
+	expiry := time.Now().UTC().Add(time.Hour).Truncate(time.Microsecond)
+	start := make(chan struct{})
+	results := make(chan int, requests)
+	errs := make(chan error, requests)
+	var wg sync.WaitGroup
+	for i := 0; i < requests; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			rl := &types.RateLimit{IPAddress: ip, Path: path, Limit: limit, ExpiresAt: expiry}
+			err := repo.RecordHit(context.Background(), rl)
+			results <- rl.HitCount
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(results)
+	close(errs)
+	for err := range errs {
+		assert.NoError(t, err)
+	}
+	allowed := 0
+	for count := range results {
+		if count <= limit {
+			allowed++
+		}
+	}
+	assert.Equal(t, limit, allowed)
+
+	// Rejected hits must not extend the expiry or increment the stored count.
+	rl := &types.RateLimit{IPAddress: ip, Path: path, Limit: limit, ExpiresAt: expiry.Add(time.Hour)}
+	assert.NoError(t, repo.RecordHit(context.Background(), rl))
+	assert.Equal(t, limit+1, rl.HitCount)
+	var count int
+	var storedExpiry time.Time
+	err := dbPool.QueryRowContext(context.Background(),
+		"SELECT hit_count, expires_at FROM rate_limits WHERE ip_address = $1 AND path = $2", ip, path,
+	).Scan(&count, &storedExpiry)
+	assert.NoError(t, err)
+	assert.Equal(t, limit, count)
+	assert.True(t, expiry.Equal(storedExpiry))
 }
 
 // Helper function to generate unique test IP addresses
