@@ -11,9 +11,7 @@ import (
 )
 
 type RateLimit interface {
-	Limit(next http.HandlerFunc, limit int) http.HandlerFunc
 	LimitAndRecordHit(next http.HandlerFunc, limit int, expiry time.Duration) http.HandlerFunc
-	RecordHit(r *http.Request, expiry time.Duration)
 }
 
 type rateLimit struct {

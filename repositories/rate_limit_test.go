@@ -22,6 +22,7 @@ func TestRecordHit_FirstHit(t *testing.T) {
 		IPAddress: ip,
 		Path:      path,
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
+		Limit:     5,
 	}
 
 	defer cleanupRateLimit(t, ip, path)
@@ -41,6 +42,7 @@ func TestRecordHit_MultipleHits(t *testing.T) {
 		IPAddress: ip,
 		Path:      path,
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
+		Limit:     5,
 	}
 
 	defer cleanupRateLimit(t, ip, path)
@@ -80,6 +82,7 @@ func TestGetHitCount_WithinLimit(t *testing.T) {
 		IPAddress: ip,
 		Path:      path,
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
+		Limit:     5,
 	}
 
 	defer cleanupRateLimit(t, ip, path)
@@ -109,6 +112,7 @@ func TestGetHitCount_AtLimit(t *testing.T) {
 		IPAddress: ip,
 		Path:      path,
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
+		Limit:     5,
 	}
 
 	defer cleanupRateLimit(t, ip, path)
@@ -136,6 +140,7 @@ func TestGetHitCount_ExceedLimit(t *testing.T) {
 		IPAddress: ip,
 		Path:      path,
 		ExpiresAt: time.Now().UTC().Add(time.Hour),
+		Limit:     5,
 	}
 
 	defer cleanupRateLimit(t, ip, path)
