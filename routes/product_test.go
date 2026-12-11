@@ -65,7 +65,7 @@ func TestProductMemberPriceVisibility(t *testing.T) {
 	}
 }
 
-func TestMembersOnlyProductVisibility(t *testing.T) {
+func TestMemberOnlyProductVisibility(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		user   *types.User
@@ -78,7 +78,7 @@ func TestMembersOnlyProductVisibility(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			service := new(MockProductService)
-			service.On("GetProductByID", mock.Anything, "1").Return(types.Product{ID: "1", MembersOnly: true}, nil)
+			service.On("GetProductByID", mock.Anything, "1").Return(types.Product{ID: "1", MemberOnly: true}, nil)
 			h := &ProductRoutes{productService: service}
 			req := httptest.NewRequest(http.MethodGet, "/products/1", nil)
 			req.SetPathValue("id", "1")

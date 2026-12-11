@@ -1,1 +1,1 @@
-ALTER TABLE products ADD COLUMN members_only BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN member_only BOOLEAN NOT NULL DEFAULT false;
