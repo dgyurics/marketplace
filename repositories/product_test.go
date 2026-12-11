@@ -65,6 +65,28 @@ func TestCreateProduct(t *testing.T) {
 	assert.Equal(t, product.Category.ID, saved.Category.ID)
 }
 
+func TestMemberOnlyProduct(t *testing.T) {
+	ctx := context.Background()
+	repo := NewProductRepository(dbPool)
+	product := newProductFixture(t)
+	product.MemberOnly = true
+	require.NoError(t, repo.CreateProduct(ctx, product))
+
+	saved, err := repo.GetProductByID(ctx, product.ID)
+	require.NoError(t, err)
+	assert.True(t, saved.MemberOnly)
+	for _, visible := range []bool{false, true} {
+		products, err := repo.GetProducts(ctx, types.ProductFilter{MemberOnly: visible, Categories: []string{product.Category.Slug}, Page: 1, Limit: 10})
+		require.NoError(t, err)
+		assert.Equal(t, visible, len(products) == 1)
+	}
+	saved.MemberOnly = false
+	require.NoError(t, repo.UpdateProduct(ctx, saved))
+	saved, err = repo.GetProductByID(ctx, product.ID)
+	require.NoError(t, err)
+	assert.False(t, saved.MemberOnly)
+}
+
 func TestBorrowOnlyProduct(t *testing.T) {
 	ctx := context.Background()
 	repo := NewProductRepository(dbPool)

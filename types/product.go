@@ -29,6 +29,7 @@ type Product struct {
 	TaxCode     *string         `json:"tax_code,omitempty"`
 	Inventory   int             `json:"inventory"`
 	Featured    bool            `json:"featured"`
+	MemberOnly  bool            `json:"member_only"`
 	SortOrder   int             `json:"sort_order"`
 	Negotiable  bool            `json:"negotiable"`
 	CartLimit   *int            `json:"cart_limit,omitempty"`
@@ -75,6 +76,7 @@ type Image struct {
 }
 
 type ProductFilter struct {
+	MemberOnly bool
 	SortBy     SortBy
 	InStock    bool
 	Featured   bool

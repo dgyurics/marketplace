@@ -107,6 +107,10 @@
 
         <div class="checkbox-group">
           <label class="checkbox-label">
+            <input v-model="newProduct.member_only" type="checkbox" />
+            <span>Member</span>
+          </label>
+          <label class="checkbox-label">
             <input v-model="newProduct.featured" type="checkbox" />
             <span>Featured</span>
           </label>
@@ -221,6 +225,7 @@ const newProduct = ref({
   sort_order: '' as number | '',
   tax_code: '',
   featured: true,
+  member_only: false,
   negotiable: false,
   details: {} as Record<string, string>,
 })
@@ -328,6 +333,7 @@ const handleSubmit = async () => {
       }),
       sort_order: Number(newProduct.value.sort_order || 0),
       featured: newProduct.value.featured,
+      member_only: newProduct.value.member_only,
       negotiable: newProduct.value.negotiable,
       ...(category && { category }),
       status: 'published',
