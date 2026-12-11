@@ -33,8 +33,6 @@ var hierarchy = map[Role]int{
 	RoleAdmin:  4,
 }
 
-// HasMinimumRole checks if the user has a role equal to
-// or higher than the specified role in the hierarchy.
 func (u *User) HasMinimumRole(role Role) bool {
-	return hierarchy[Role(u.Role)] >= hierarchy[role]
+	return u != nil && hierarchy[Role(u.Role)] >= hierarchy[role]
 }
