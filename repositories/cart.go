@@ -35,8 +35,9 @@ func (r *cartRepository) GetItems(ctx context.Context, userID string) ([]types.C
 			pv.summary
 		FROM cart_items ci
 		JOIN v_products pv ON ci.product_id = pv.id
+		JOIN products p ON p.id = ci.product_id
 		JOIN users u ON u.id = ci.user_id
-		WHERE ci.user_id = $1 AND (NOT pv.members_only OR u.role IN ('member', 'staff', 'admin'))`
+		WHERE ci.user_id = $1 AND (NOT p.members_only OR u.role IN ('member', 'staff', 'admin'))`
 
 	rows, err := r.db.QueryContext(ctx, itemsQuery, userID)
 	if err != nil {

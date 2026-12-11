@@ -118,8 +118,9 @@ func generateGetProductsQuery(filter types.ProductFilter) (string, []interface{}
 	var queryBuilder strings.Builder
 	if len(filter.Categories) == 0 {
 		queryBuilder.WriteString(`
-			SELECT p.id, p.name, p.price, p.member_price, p.tax_code, p.summary, p.details, p.featured, p.negotiable, p.status, p.members_only
+			SELECT p.id, p.name, p.price, p.member_price, p.tax_code, p.summary, p.details, p.featured, p.negotiable, p.status, products.members_only
 			FROM v_products p
+			JOIN products ON products.id = p.id
 			WHERE p.status = 'published'
 		`)
 	} else {
@@ -135,8 +136,9 @@ func generateGetProductsQuery(filter types.ProductFilter) (string, []interface{}
 				SELECT c.id FROM categories c
 				JOIN category_tree ct ON c.parent_id = ct.id
 			)
-			SELECT p.id, p.name, p.price, p.member_price, p.tax_code, p.summary, p.details, p.featured, p.negotiable, p.status, p.members_only
+			SELECT p.id, p.name, p.price, p.member_price, p.tax_code, p.summary, p.details, p.featured, p.negotiable, p.status, products.members_only
 			FROM v_products p
+			JOIN products ON products.id = p.id
 			JOIN category_tree ct ON ct.id = p.category_id
 			WHERE p.status = 'published'
 		`, strings.Join(placeholders, ", ")))
@@ -144,7 +146,7 @@ func generateGetProductsQuery(filter types.ProductFilter) (string, []interface{}
 
 	argIndex := len(args) + 1
 	if !filter.IncludeMembersOnly {
-		queryBuilder.WriteString(" AND p.members_only = false")
+		queryBuilder.WriteString(" AND products.members_only = false")
 	}
 
 	if filter.Featured {
@@ -181,13 +183,14 @@ func (r *productRepository) GetProductByID(ctx context.Context, id string) (type
 		p.sort_order,
 		p.negotiable,
 		p.status,
-		p.members_only,
+		products.members_only,
 		c.id,
 		c.name,
 		c.slug,
 		c.description,
 		c.parent_id
 	FROM v_products p
+	JOIN products ON products.id = p.id
 	LEFT JOIN categories c ON p.category_id = c.id
 	WHERE p.id = $1;
 	`
