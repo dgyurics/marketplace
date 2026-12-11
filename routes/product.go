@@ -52,7 +52,7 @@ func (h *ProductRoutes) GetProducts(w http.ResponseWriter, r *http.Request) {
 	featured := r.URL.Query().Get("featured") == "true"
 	user, _ := r.Context().Value(services.UserKey).(*types.User)
 	filters := types.ProductFilter{
-		MemberOnly: user != nil && user.HasMinimumRole(types.RoleMember),
+		MemberOnly: user.HasMinimumRole(types.RoleMember),
 		Page:       params.Page,
 		Limit:      params.Limit,
 		InStock:    inStock,
@@ -85,7 +85,7 @@ func (h *ProductRoutes) GetProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user, _ := r.Context().Value(services.UserKey).(*types.User)
-	if product.MemberOnly && (user == nil || !user.HasMinimumRole(types.RoleMember)) {
+	if product.MemberOnly && !user.HasMinimumRole(types.RoleMember) {
 		u.RespondWithError(w, r, http.StatusNotFound, "product not found")
 		return
 	}

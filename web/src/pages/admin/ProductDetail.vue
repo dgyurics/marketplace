@@ -32,7 +32,7 @@
         <div class="checkbox-group">
           <label class="checkbox-label">
             <input v-model="editProduct.member_only" type="checkbox" />
-            <span>Members only</span>
+            <span>Member Only</span>
           </label>
           <label class="checkbox-label">
             <input v-model="editProduct.featured" type="checkbox" />

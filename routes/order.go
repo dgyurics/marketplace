@@ -293,8 +293,8 @@ func (h *OrderRoutes) CheckoutOnDelivery(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	user, ok := r.Context().Value(services.UserKey).(*types.User)
-	if !ok || user == nil {
+	user, _ := r.Context().Value(services.UserKey).(*types.User)
+	if user == nil {
 		u.RespondWithError(w, r, http.StatusUnauthorized, "unauthorized")
 		return
 	}

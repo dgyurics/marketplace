@@ -108,7 +108,7 @@
         <div class="checkbox-group">
           <label class="checkbox-label">
             <input v-model="newProduct.member_only" type="checkbox" />
-            <span>Members only</span>
+            <span>Member Only</span>
           </label>
           <label class="checkbox-label">
             <input v-model="newProduct.featured" type="checkbox" />
