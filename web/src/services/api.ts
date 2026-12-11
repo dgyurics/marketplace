@@ -213,11 +213,13 @@ export const uploadImage = async (
   productId: string,
   file: File,
   type: ImageType,
-  transform: boolean
+  transform: boolean,
+  prompt: string
 ): Promise<Image[]> => {
   const formData = new FormData()
   formData.append('image', file)
   formData.append('type', type)
+  formData.append('prompt', prompt)
   const response = await apiClient.post(
     `/images/products/${productId}?transform=${transform}`,
     formData,
@@ -263,8 +265,8 @@ export const getCart = async (): Promise<CartItem[]> => {
   return response.data
 }
 
-export const addItemToCart = async (productId: string, quantity: number) => {
-  const response = await apiClient.post(`/carts/items/${productId}`, { quantity })
+export const addItemToCart = async (productId: string) => {
+  const response = await apiClient.post(`/carts/items/${productId}`)
   return response.data
 }
 

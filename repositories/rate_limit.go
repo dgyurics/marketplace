@@ -28,10 +28,16 @@ func (r *rateLimitRepository) RecordHit(ctx context.Context, rl *types.RateLimit
 		VALUES ($1, $2, $3, 1)
 		ON CONFLICT (ip_address, path) DO UPDATE
 		SET hit_count = rate_limits.hit_count + 1,
-		expires_at = $3
+			expires_at = EXCLUDED.expires_at
+		WHERE rate_limits.hit_count < $4
 		RETURNING hit_count
 	`
-	return r.db.QueryRowContext(ctx, query, rl.IPAddress, rl.Path, rl.ExpiresAt).Scan(&rl.HitCount)
+	err := r.db.QueryRowContext(ctx, query, rl.IPAddress, rl.Path, rl.ExpiresAt, rl.Limit).Scan(&rl.HitCount)
+	if err == sql.ErrNoRows {
+		rl.HitCount = rl.Limit + 1
+		return nil
+	}
+	return err
 }
 
 func (r *rateLimitRepository) GetHitCount(ctx context.Context, rl *types.RateLimit) error {

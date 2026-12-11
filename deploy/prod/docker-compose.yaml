@@ -6,6 +6,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.nginx
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
     logging:
       driver: json-file
       options:
@@ -23,10 +25,8 @@ services:
           memory: 32m
           cpus: "0.10"
     ports:
-      - "80:80"
-      - "443:443"
+      - "${MARKETPLACE_LISTEN:-8080}:80"
     volumes:
-      - ssl-certs:/etc/letsencrypt:ro
       - nginx-image-cache:/var/cache/nginx/images
     networks:
       - edge
@@ -40,6 +40,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.api
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
     logging:
       driver: json-file
       options:
@@ -62,15 +64,26 @@ services:
       - edge
       - data
     depends_on:
-      - postgres
-      - imgproxy
-      - rembg
+      postgres:
+        condition: service_started
+      imgproxy:
+        condition: service_started
+      rembg:
+        condition: service_started
+        required: false
 
   web:
     build:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+        VITE_REQUEST_TIMEOUT: ${VITE_REQUEST_TIMEOUT:-30000}
+        VITE_TEST_MODE: ${VITE_TEST_MODE:-false}
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
     logging:
       driver: json-file
       options:
@@ -97,6 +110,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.postgres
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
     logging:
       driver: json-file
       options:
@@ -126,6 +141,8 @@ services:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.imgproxy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "imgproxy", "health"]
     logging:
       driver: json-file
       options:
@@ -148,10 +165,13 @@ services:
           cpus: "0.25"
 
   rembg:
+    profiles: [rembg]
     build:
       context: ../../
       dockerfile: deploy/prod/Dockerfile.rembg
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1/"]
     logging:
       driver: json-file
       options:
@@ -181,5 +201,4 @@ networks:
 volumes:
   postgres-data:
   images-data:
-  ssl-certs:
   nginx-image-cache:

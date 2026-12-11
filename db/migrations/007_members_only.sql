@@ -9,6 +9,7 @@ SELECT
     p.price,
     p.member_price,
     p.member_only,
+    p.borrow_only,
     p.summary,
     p.description,
     p.details,
