@@ -52,13 +52,13 @@ func (h *ProductRoutes) GetProducts(w http.ResponseWriter, r *http.Request) {
 	featured := r.URL.Query().Get("featured") == "true"
 	user, _ := r.Context().Value(services.UserKey).(*types.User)
 	filters := types.ProductFilter{
-		IncludeMemberOnly: user != nil && user.HasMinimumRole(types.RoleMember),
-		Page:              params.Page,
-		Limit:             params.Limit,
-		InStock:           inStock,
-		Featured:          featured,
-		SortBy:            sortBy,
-		Categories:        categories,
+		MemberOnly: user != nil && user.HasMinimumRole(types.RoleMember),
+		Page:       params.Page,
+		Limit:      params.Limit,
+		InStock:    inStock,
+		Featured:   featured,
+		SortBy:     sortBy,
+		Categories: categories,
 	}
 
 	products, err := h.productService.GetProducts(r.Context(), filters)

@@ -76,7 +76,7 @@ func TestMemberOnlyProduct(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, saved.MemberOnly)
 	for _, visible := range []bool{false, true} {
-		products, err := repo.GetProducts(ctx, types.ProductFilter{IncludeMemberOnly: visible, Categories: []string{product.Category.Slug}, Page: 1, Limit: 10})
+		products, err := repo.GetProducts(ctx, types.ProductFilter{MemberOnly: visible, Categories: []string{product.Category.Slug}, Page: 1, Limit: 10})
 		require.NoError(t, err)
 		assert.Equal(t, visible, len(products) == 1)
 	}

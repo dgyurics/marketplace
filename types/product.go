@@ -75,13 +75,13 @@ type Image struct {
 }
 
 type ProductFilter struct {
-	IncludeMemberOnly bool
-	SortBy            SortBy
-	InStock           bool
-	Featured          bool
-	Page              int
-	Limit             int
-	Categories        []string // category slugs
+	MemberOnly bool
+	SortBy     SortBy
+	InStock    bool
+	Featured   bool
+	Page       int
+	Limit      int
+	Categories []string // category slugs
 }
 
 type SortBy string

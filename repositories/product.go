@@ -145,7 +145,7 @@ func generateGetProductsQuery(filter types.ProductFilter) (string, []interface{}
 	}
 
 	argIndex := len(args) + 1
-	if !filter.IncludeMemberOnly {
+	if !filter.MemberOnly {
 		queryBuilder.WriteString(" AND products.member_only = false")
 	}
 
