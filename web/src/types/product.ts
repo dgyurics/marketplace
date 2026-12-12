@@ -25,7 +25,7 @@ export interface Product {
   updated_at?: string
 }
 
-export type SortBy = 'price' | 'newest'
+export type SortBy = 'newest'
 
 export interface ProductFilters {
   categories?: string[]

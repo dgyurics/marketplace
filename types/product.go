@@ -88,15 +88,12 @@ type ProductFilter struct {
 type SortBy string
 
 const (
-	SortByPrice     SortBy = "price"
 	SortByNewest    SortBy = "created_at"
 	SortBySortOrder SortBy = "sort_order"
 )
 
 func ParseSortBy(sortBy string) SortBy {
 	switch sortBy {
-	case "price":
-		return SortByPrice
 	case "newest":
 		return SortByNewest
 	default:
