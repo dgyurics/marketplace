@@ -30,7 +30,7 @@ func (m *rateLimit) Limit(next http.HandlerFunc, limit int) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rl := &types.RateLimit{
 			IPAddress: getClientIP(r),
-			Path:      r.URL.Path,
+			Path:      r.Pattern,
 		}
 		if err := m.service.GetHitCount(r.Context(), rl); err != nil {
 			slog.Error("Error checking rate limit", "error", err)
@@ -51,7 +51,7 @@ func (m *rateLimit) LimitAndRecordHit(next http.HandlerFunc, limit int, expiry t
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rl := &types.RateLimit{
 			IPAddress: getClientIP(r),
-			Path:      r.URL.Path,
+			Path:      r.Pattern,
 			Limit:     limit,
 			ExpiresAt: time.Now().UTC().Add(expiry),
 		}
@@ -70,7 +70,7 @@ func (m *rateLimit) LimitAndRecordHit(next http.HandlerFunc, limit int, expiry t
 func (m *rateLimit) RecordHit(r *http.Request, expiry time.Duration) {
 	rl := &types.RateLimit{
 		IPAddress: getClientIP(r),
-		Path:      r.URL.Path,
+		Path:      r.Pattern,
 		ExpiresAt: time.Now().UTC().Add(expiry),
 	}
 	if err := m.service.RecordHit(r.Context(), rl); err != nil {

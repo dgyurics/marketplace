@@ -107,3 +107,30 @@ func TestGetClientIP_RemoteAddr(t *testing.T) {
 	ip := getClientIP(req)
 	assert.Equal(t, "192.168.1.200", ip)
 }
+
+func TestRateLimitUsesMatchedRoutePattern(t *testing.T) {
+	var paths []string
+	service := &MockRateLimitService{
+		RecordHitFunc: func(_ context.Context, rl *types.RateLimit) error {
+			paths = append(paths, rl.Path)
+			return nil
+		},
+	}
+	limiter := NewRateLimit(service, true)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /orders/{id}/stripe/intent", limiter.LimitAndRecordHit(func(w http.ResponseWriter, r *http.Request) {}, 5, time.Hour))
+	mux.HandleFunc("PUT /orders/{id}/stripe/intent", limiter.LimitAndRecordHit(func(w http.ResponseWriter, r *http.Request) {}, 5, time.Hour))
+
+	for _, request := range []struct{ method, path string }{
+		{http.MethodPost, "/orders/first/stripe/intent"},
+		{http.MethodPost, "/orders/second/stripe/intent"},
+		{http.MethodPut, "/orders/first/stripe/intent"},
+	} {
+		mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(request.method, request.path, nil))
+	}
+	assert.Equal(t, []string{
+		"POST /orders/{id}/stripe/intent",
+		"POST /orders/{id}/stripe/intent",
+		"PUT /orders/{id}/stripe/intent",
+	}, paths)
+}
