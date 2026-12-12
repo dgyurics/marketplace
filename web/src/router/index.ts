@@ -76,12 +76,6 @@ async function initRoutes(): Promise<RouteRecordRaw[]> {
     { path: '/admin/users', component: AdminUsers, beforeEnter: requireAdmin },
     { path: '/admin/users/:id', component: AdminUserDetail, beforeEnter: requireAdmin },
     { path: '/new', component: Product, props: { sortBy: 'newest' }, name: 'NewProducts' },
-    {
-      path: '/popular',
-      component: Product,
-      props: { sortBy: 'popularity' },
-      name: 'PopularProducts',
-    },
   ]
 
   try {

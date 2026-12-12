@@ -158,9 +158,6 @@ func TestCancelPendingOrders(t *testing.T) {
 		require.Len(t, fetched.Items, 1)
 		assert.Equal(t, 7, fetched.Items[0].Quantity)
 		assert.Equal(t, int64(1000), fetched.Items[0].UnitPrice)
-		var totalSold int
-		require.NoError(t, dbPool.QueryRowContext(ctx, `SELECT total_sold FROM v_products WHERE id = $1`, productID).Scan(&totalSold))
-		assert.Zero(t, totalSold)
 	}
 }
 
@@ -595,10 +592,6 @@ func TestUpdateOrderRequested(t *testing.T) {
 			var status types.OrderStatus
 			require.NoError(t, dbPool.QueryRowContext(ctx, `SELECT status FROM orders WHERE id = $1`, orderID).Scan(&status))
 			assert.Equal(t, types.OrderRequested, status)
-
-			var totalSold int
-			require.NoError(t, dbPool.QueryRowContext(ctx, `SELECT total_sold FROM v_products WHERE id = $1`, productID).Scan(&totalSold))
-			assert.Zero(t, totalSold)
 
 			// Approval must fail without changing the order if stock is unavailable.
 			_, err = dbPool.ExecContext(ctx, `UPDATE products SET inventory = 1 WHERE id = $1`, productID)
