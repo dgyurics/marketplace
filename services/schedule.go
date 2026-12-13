@@ -39,6 +39,7 @@ func (s *scheduleService) Start(ctx context.Context) {
 		{types.StaleRequestedOrders, 24 * time.Hour, s.removeStaleRequestedOrders},
 		{types.StaleAddresses, 24 * time.Hour, s.removeStaleAddresses},
 		{types.StaleGuestUsers, 24 * time.Hour, s.removeStaleGuestUsers},
+		{types.StaleUnverifiedUsers, 24 * time.Hour, s.removeStaleUnverifiedUsers},
 		{types.ExpiredRateLimits, 10 * time.Minute, s.removeStaleRateLimits},
 		{types.StaleCartItems, 10 * time.Minute, s.removeStaleCartItems},
 		{types.ExpiredRefreshTokens, 24 * time.Hour, s.removeExpiredRefreshTokens},
@@ -138,6 +139,16 @@ func (s *scheduleService) removeStaleGuestUsers(ctx context.Context) error {
 		)
 		AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)
 		AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.user_id = u.id)`)
+	return err
+}
+
+// Remove abandoned signups while preserving admin-created accounts and active codes.
+func (s *scheduleService) removeStaleUnverifiedUsers(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `
+		DELETE FROM users u
+		WHERE u.role = 'user' AND NOT u.verified AND u.password_hash IS NOT NULL
+		AND u.updated_at < NOW() - INTERVAL '7 days'
+		AND NOT EXISTS (SELECT 1 FROM registration_codes rc WHERE rc.user_id = u.id AND rc.expires_at > NOW())`)
 	return err
 }
 
