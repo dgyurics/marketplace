@@ -95,7 +95,12 @@ func (s *taxService) CalculateTax(ctx context.Context, refID string, address typ
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		slog.InfoContext(ctx, "stripe tax calculation failed", "status_code", resp.StatusCode, "body", string(body))
+	}
+	if resp.StatusCode == http.StatusBadRequest {
 		return 0, types.ErrInvalidInput
+	}
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("stripe tax calculation failed: %s", resp.Status)
 	}
 
 	var tax stripe.TaxCalculationResponse
