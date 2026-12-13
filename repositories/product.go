@@ -158,7 +158,7 @@ func generateGetProductsQuery(filter types.ProductFilter) (string, []interface{}
 	}
 
 	if filter.SortBy != "" {
-		queryBuilder.WriteString(fmt.Sprintf(" ORDER BY p.%s DESC", filter.SortBy))
+		queryBuilder.WriteString(fmt.Sprintf(" ORDER BY p.%s DESC, p.id DESC", filter.SortBy))
 	}
 
 	queryBuilder.WriteString(fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIndex, argIndex+1))
