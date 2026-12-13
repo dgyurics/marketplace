@@ -30,6 +30,22 @@ func (s *scheduleService) Start(ctx context.Context) {
 	ticker := time.NewTicker(10 * time.Minute)
 	defer ticker.Stop()
 
+	jobs := []struct {
+		name     types.Job
+		interval time.Duration
+		run      func(context.Context) error
+	}{
+		{types.StaleOrders, 15 * time.Minute, s.removeStaleOrders},
+		{types.StaleRequestedOrders, 24 * time.Hour, s.removeStaleRequestedOrders},
+		{types.StaleAddresses, 24 * time.Hour, s.removeStaleAddresses},
+		{types.StaleGuestUsers, 24 * time.Hour, s.removeStaleGuestUsers},
+		{types.ExpiredRateLimits, 10 * time.Minute, s.removeStaleRateLimits},
+		{types.StaleCartItems, 10 * time.Minute, s.removeStaleCartItems},
+		{types.ExpiredRefreshTokens, 24 * time.Hour, s.removeExpiredRefreshTokens},
+		{types.ExpiredPasswordResets, 24 * time.Hour, s.removeExpiredPasswordResets},
+		{types.ExpiredRegistrationCodes, 24 * time.Hour, s.removeExpiredRegistrationCodes},
+	}
+
 	slog.Info("Scheduling service started")
 	for {
 		select {
@@ -37,57 +53,33 @@ func (s *scheduleService) Start(ctx context.Context) {
 			slog.Info("Scheduling service stopped")
 			return
 		case <-ticker.C:
-			if s.shouldRunJob(ctx, types.StaleOrders, 15*time.Minute) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleOrders(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.StaleRequestedOrders, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleRequestedOrders(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.StaleAddresses, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleAddresses(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.StaleGuestUsers, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleGuestUsers(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.ExpiredRateLimits, 10*time.Minute) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleRateLimits(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.StaleCartItems, 10*time.Minute) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeStaleCartItems(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.ExpiredRefreshTokens, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeExpiredRefreshTokens(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.ExpiredPasswordResets, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeExpiredPasswordResets(ctxTimeout)
-				cancel()
-			}
-			if s.shouldRunJob(ctx, types.ExpiredRegistrationCodes, 24*time.Hour) {
-				ctxTimeout, cancel := context.WithTimeout(ctx, time.Second*10)
-				s.removeExpiredRegistrationCodes(ctxTimeout)
-				cancel()
+			for _, job := range jobs {
+				s.runJob(ctx, job.name, job.interval, job.run)
 			}
 		}
 	}
 }
 
+func (s *scheduleService) runJob(ctx context.Context, name types.Job, interval time.Duration, run func(context.Context) error) {
+	if !s.shouldRunJob(ctx, name, interval) {
+		return
+	}
+	jobCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	err := run(jobCtx)
+	cancel()
+	if err != nil {
+		slog.ErrorContext(ctx, "Scheduled job failed", "job", name, "error", err)
+		return
+	}
+	if _, err := s.db.ExecContext(ctx, `
+		INSERT INTO job_schedules (job_name, last_run_at) VALUES ($1, NOW())
+		ON CONFLICT (job_name) DO UPDATE SET last_run_at = EXCLUDED.last_run_at`, name); err != nil {
+		slog.ErrorContext(ctx, "Failed to record scheduled job", "job", name, "error", err)
+	}
+}
+
 // Users have 15 minutes to fill out payment information upon reaching the payments page
-func (s *scheduleService) removeStaleOrders(ctx context.Context) {
+func (s *scheduleService) removeStaleOrders(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		WITH canceled_orders AS (
 			UPDATE orders
@@ -113,34 +105,28 @@ func (s *scheduleService) removeStaleOrders(ctx context.Context) {
 		SET inventory = inventory + rt.quantity, updated_at = NOW()
 		FROM restock_totals rt
 		WHERE products.id = rt.product_id`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error canceling stale orders", "error", err)
-	}
+	return err
 }
 
 // Requested orders expire after seven days without an update. Their stock is already released.
-func (s *scheduleService) removeStaleRequestedOrders(ctx context.Context) {
+func (s *scheduleService) removeStaleRequestedOrders(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE orders
 		SET status = 'canceled', updated_at = NOW()
 		WHERE status = 'requested' AND updated_at < NOW() - INTERVAL '7 days'`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error canceling stale requested orders", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeStaleAddresses(ctx context.Context) {
+func (s *scheduleService) removeStaleAddresses(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		DELETE FROM addresses a
 		WHERE a.updated_at < NOW() - INTERVAL '1 day'
 		AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.address_id = a.id)`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing stale addresses", "error", err)
-	}
+	return err
 }
 
 // Remove inactive guests without orders or offers. Other user-owned rows cascade.
-func (s *scheduleService) removeStaleGuestUsers(ctx context.Context) {
+func (s *scheduleService) removeStaleGuestUsers(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		DELETE FROM users u
 		WHERE u.role = 'guest'
@@ -152,94 +138,55 @@ func (s *scheduleService) removeStaleGuestUsers(ctx context.Context) {
 		)
 		AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)
 		AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.user_id = u.id)`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing stale guest users", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeStaleRateLimits(ctx context.Context) {
+func (s *scheduleService) removeStaleRateLimits(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
         DELETE FROM rate_limits 
         WHERE expires_at < NOW()`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing stale rate limits", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeStaleCartItems(ctx context.Context) {
+func (s *scheduleService) removeStaleCartItems(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		DELETE FROM cart_items
 		WHERE updated_at < NOW() - INTERVAL '30 days'`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing stale cart items", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeExpiredRegistrationCodes(ctx context.Context) {
+func (s *scheduleService) removeExpiredRegistrationCodes(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
 		DELETE FROM registration_codes
 		WHERE expires_at < NOW()`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing expired registration codes", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeExpiredRefreshTokens(ctx context.Context) {
+func (s *scheduleService) removeExpiredRefreshTokens(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
         DELETE FROM refresh_tokens 
         WHERE expires_at < NOW() - INTERVAL '1 month'`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing expired refresh tokens", "error", err)
-	}
+	return err
 }
 
-func (s *scheduleService) removeExpiredPasswordResets(ctx context.Context) {
+func (s *scheduleService) removeExpiredPasswordResets(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
         DELETE FROM password_reset_codes 
         WHERE expires_at < NOW() - INTERVAL '1 month'`)
-	if err != nil {
-		slog.ErrorContext(ctx, "Error removing expired password reset codes", "error", err)
-	}
+	return err
 }
 
-// shouldRunJob checks if enough time has passed since the last run and updates the timestamp
+// shouldRunJob checks if enough time has passed since the last successful run.
 func (s *scheduleService) shouldRunJob(ctx context.Context, job types.Job, interval time.Duration) bool {
 	var lastRun sql.NullTime
 	err := s.db.QueryRowContext(ctx, `
-        SELECT last_run_at FROM job_schedules WHERE job_name = $1
-    `, job).Scan(&lastRun)
-
+		SELECT last_run_at FROM job_schedules WHERE job_name = $1`, job).Scan(&lastRun)
 	if err == sql.ErrNoRows {
-		// First time running this job
-		_, err = s.db.ExecContext(ctx, `
-            INSERT INTO job_schedules (job_name, last_run_at) 
-            VALUES ($1, NOW())
-        `, job)
-		if err != nil {
-			slog.ErrorContext(ctx, "failed to create job schedule", "job", job, "error", err)
-			return false
-		}
 		return true
 	}
-
 	if err != nil {
-		slog.ErrorContext(ctx, "failed to query job schedule", "job", job, "error", err)
+		slog.ErrorContext(ctx, "Failed to query job schedule", "job", job, "error", err)
 		return false
 	}
-
-	// Check if enough time has passed
-	if lastRun.Valid && time.Since(lastRun.Time) < interval {
-		return false
-	}
-
-	// Update the last run time
-	_, err = s.db.ExecContext(ctx, `
-        UPDATE job_schedules SET last_run_at = NOW() WHERE job_name = $1
-    `, job)
-	if err != nil {
-		slog.ErrorContext(ctx, "failed to update job schedule", "job", job, "error", err)
-		return false
-	}
-
-	return true
+	return !lastRun.Valid || time.Since(lastRun.Time) >= interval
 }
