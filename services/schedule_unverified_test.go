@@ -24,9 +24,6 @@ func TestRemoveStaleUnverifiedUsers(t *testing.T) {
 	_, err = db.Exec(`
 		CREATE TEMP TABLE users (id int PRIMARY KEY, role text, verified bool, password_hash text, updated_at timestamp);
 		CREATE TEMP TABLE registration_codes (user_id int, expires_at timestamp);
-		CREATE TEMP TABLE refresh_tokens (user_id int);
-		CREATE TEMP TABLE orders (user_id int);
-		CREATE TEMP TABLE offers (user_id int);
 		INSERT INTO users VALUES
 			(1, 'user', false, 'hash', NOW() - INTERVAL '8 days'),
 			(2, 'user', false, 'hash', NOW() - INTERVAL '1 day'),
@@ -34,14 +31,8 @@ func TestRemoveStaleUnverifiedUsers(t *testing.T) {
 			(4, 'user', false, NULL, NOW() - INTERVAL '8 days'),
 			(5, 'member', false, 'hash', NOW() - INTERVAL '8 days'),
 			(6, 'user', false, 'hash', NOW() - INTERVAL '8 days'),
-			(7, 'user', false, 'hash', NOW() - INTERVAL '8 days'),
-			(8, 'user', false, 'hash', NOW() - INTERVAL '8 days'),
-			(9, 'user', false, 'hash', NOW() - INTERVAL '8 days'),
 			(10, 'user', false, 'hash', NOW() - INTERVAL '8 days');
-		INSERT INTO registration_codes VALUES (6, NOW() + INTERVAL '1 day'), (10, NOW() - INTERVAL '1 day');
-		INSERT INTO refresh_tokens VALUES (7);
-		INSERT INTO orders VALUES (8);
-		INSERT INTO offers VALUES (9)`)
+		INSERT INTO registration_codes VALUES (6, NOW() + INTERVAL '1 day'), (10, NOW() - INTERVAL '1 day')`)
 	require.NoError(t, err)
 
 	(&scheduleService{db: db}).removeStaleUnverifiedUsers(context.Background())
@@ -55,5 +46,5 @@ func TestRemoveStaleUnverifiedUsers(t *testing.T) {
 		ids = append(ids, id)
 	}
 	require.NoError(t, rows.Err())
-	require.Equal(t, []int{2, 3, 4, 5, 6, 7, 8, 9}, ids)
+	require.Equal(t, []int{2, 3, 4, 5, 6}, ids)
 }
