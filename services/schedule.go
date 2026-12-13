@@ -139,11 +139,18 @@ func (s *scheduleService) cancelStaleOrder(ctx context.Context, id string) error
 	if err := s.cancelExpiredPayment(ctx, status, reference); err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `WITH canceled AS (
-  UPDATE orders SET status = 'canceled', updated_at = NOW() WHERE id = $1 RETURNING id
- ), items AS (
-  SELECT product_id, SUM(quantity) AS quantity FROM order_items WHERE order_id IN (SELECT id FROM canceled) GROUP BY product_id
- ) UPDATE products SET inventory = inventory + items.quantity, updated_at = NOW() FROM items WHERE products.id = items.product_id`, id)
+	_, err = tx.ExecContext(ctx, `
+		UPDATE orders
+		SET status = 'canceled', updated_at = NOW()
+		WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
+		UPDATE products
+		SET inventory = inventory + oi.quantity, updated_at = NOW()
+		FROM order_items oi
+		WHERE products.id = oi.product_id AND oi.order_id = $1`, id)
 	if err != nil {
 		return err
 	}
