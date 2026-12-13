@@ -9,7 +9,6 @@
             <router-link class="hero-btn" to="/new"
               >Discover what's new <ArrowRightIcon
             /></router-link>
-            <router-link class="hero-secondary" to="/popular">Explore popular finds</router-link>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -127,11 +126,6 @@ onMounted(() => {
   letter-spacing: -2px;
   line-height: 1.14;
   color: var(--text-color);
-}
-.hero-secondary {
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .hero-actions {
   display: flex;

@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -40,91 +39,12 @@ func (m *MockRateLimitService) Cleanup(ctx context.Context) error {
 	return nil
 }
 
-func TestLimit_WithinLimit(t *testing.T) {
-	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			rl.HitCount = 3 // Below limit
-			return nil
-		},
-	}
-	rateLimit := NewRateLimit(mockService, true)
-
-	req := httptest.NewRequest(http.MethodPost, "/users/login", nil)
-	req.RemoteAddr = "192.168.1.100:12345"
-	rr := httptest.NewRecorder()
-
-	nextCalled := false
-	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		nextCalled = true
-		w.WriteHeader(http.StatusOK)
-	})
-
-	handler := rateLimit.Limit(nextHandler, 5)
-	handler.ServeHTTP(rr, req)
-
-	assert.True(t, nextCalled)
-	assert.Equal(t, http.StatusOK, rr.Code)
-}
-
-func TestLimit_LimitReached(t *testing.T) {
-	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			rl.HitCount = 6 // Above limit
-			return nil
-		},
-	}
-	rateLimit := NewRateLimit(mockService, true)
-
-	req := httptest.NewRequest(http.MethodPost, "/users/login", nil)
-	req.RemoteAddr = "192.168.1.100:12345"
-	rr := httptest.NewRecorder()
-
-	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		t.Error("Next handler should not be called when limit is exceeded")
-	})
-
-	handler := rateLimit.Limit(nextHandler, 5)
-	handler.ServeHTTP(rr, req)
-
-	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
-}
-
-func TestLimit_ServiceError(t *testing.T) {
-	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			return errors.New("database error")
-		},
-	}
-	rateLimit := NewRateLimit(mockService, true)
-
-	req := httptest.NewRequest(http.MethodPost, "/users/login", nil)
-	req.RemoteAddr = "192.168.1.100:12345"
-	rr := httptest.NewRecorder()
-
-	nextCalled := false
-	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		nextCalled = true
-		w.WriteHeader(http.StatusOK)
-	})
-
-	handler := rateLimit.Limit(nextHandler, 5)
-	handler.ServeHTTP(rr, req)
-
-	assert.True(t, nextCalled)
-	assert.Equal(t, http.StatusOK, rr.Code)
-}
-
 func TestLimitAndRecordHit_Success(t *testing.T) {
-	getHitCountCalled := false
 	recordHitCalled := false
 	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			getHitCountCalled = true
-			rl.HitCount = 3 // Below limit
-			return nil
-		},
 		RecordHitFunc: func(ctx context.Context, rl *types.RateLimit) error {
 			recordHitCalled = true
+			rl.HitCount = 5
 			return nil
 		},
 	}
@@ -143,7 +63,6 @@ func TestLimitAndRecordHit_Success(t *testing.T) {
 	handler := rateLimit.LimitAndRecordHit(nextHandler, 5, time.Hour)
 	handler.ServeHTTP(rr, req)
 
-	assert.True(t, getHitCountCalled)
 	assert.True(t, recordHitCalled)
 	assert.True(t, nextCalled)
 	assert.Equal(t, http.StatusOK, rr.Code)
@@ -151,8 +70,8 @@ func TestLimitAndRecordHit_Success(t *testing.T) {
 
 func TestLimitAndRecordHit_ExceedsLimit(t *testing.T) {
 	mockService := &MockRateLimitService{
-		GetHitCountFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			rl.HitCount = 6 // Above limit
+		RecordHitFunc: func(ctx context.Context, rl *types.RateLimit) error {
+			rl.HitCount = 6
 			return nil
 		},
 	}
@@ -170,24 +89,6 @@ func TestLimitAndRecordHit_ExceedsLimit(t *testing.T) {
 	handler.ServeHTTP(rr, req)
 
 	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
-}
-
-func TestRecordHit_Success(t *testing.T) {
-	recordCalled := false
-	mockService := &MockRateLimitService{
-		RecordHitFunc: func(ctx context.Context, rl *types.RateLimit) error {
-			recordCalled = true
-			return nil
-		},
-	}
-	rateLimit := NewRateLimit(mockService, true)
-
-	req := httptest.NewRequest(http.MethodPost, "/users/login", nil)
-	req.RemoteAddr = "192.168.1.100:12345"
-
-	rateLimit.RecordHit(req, time.Hour)
-
-	assert.True(t, recordCalled)
 }
 
 func TestGetClientIP_XForwardedFor(t *testing.T) {
@@ -205,4 +106,31 @@ func TestGetClientIP_RemoteAddr(t *testing.T) {
 
 	ip := getClientIP(req)
 	assert.Equal(t, "192.168.1.200", ip)
+}
+
+func TestRateLimitUsesMatchedRoutePattern(t *testing.T) {
+	var paths []string
+	service := &MockRateLimitService{
+		RecordHitFunc: func(_ context.Context, rl *types.RateLimit) error {
+			paths = append(paths, rl.Path)
+			return nil
+		},
+	}
+	limiter := NewRateLimit(service, true)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /orders/{id}/stripe/intent", limiter.LimitAndRecordHit(func(w http.ResponseWriter, r *http.Request) {}, 5, time.Hour))
+	mux.HandleFunc("PUT /orders/{id}/stripe/intent", limiter.LimitAndRecordHit(func(w http.ResponseWriter, r *http.Request) {}, 5, time.Hour))
+
+	for _, request := range []struct{ method, path string }{
+		{http.MethodPost, "/orders/first/stripe/intent"},
+		{http.MethodPost, "/orders/second/stripe/intent"},
+		{http.MethodPut, "/orders/first/stripe/intent"},
+	} {
+		mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(request.method, request.path, nil))
+	}
+	assert.Equal(t, []string{
+		"POST /orders/{id}/stripe/intent",
+		"POST /orders/{id}/stripe/intent",
+		"PUT /orders/{id}/stripe/intent",
+	}, paths)
 }

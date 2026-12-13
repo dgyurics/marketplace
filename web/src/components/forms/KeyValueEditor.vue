@@ -188,6 +188,7 @@ defineExpose({
 
 .pair-input {
   flex: 1;
+  min-width: 0;
   padding: 8px;
   border: 1px solid var(--input-border-color);
   border-radius: var(--control-radius);
@@ -260,5 +261,43 @@ defineExpose({
   color: var(--error-color);
   font-size: 12px;
   margin-top: 2px;
+}
+
+@media (max-width: 480px) {
+  .pair-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pair-input {
+    width: 100%;
+    grid-column: 1;
+  }
+
+  .pair-input:first-child {
+    grid-row: 1;
+  }
+
+  .pair-input:nth-child(2) {
+    grid-row: 2;
+    padding-right: 40px;
+  }
+
+  .remove-btn {
+    position: static;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    align-self: center;
+    width: 36px;
+    height: 36px;
+    transform: none;
+  }
+
+  .error-message {
+    position: static;
+    grid-column: 1;
+    grid-row: 3;
+  }
 }
 </style>

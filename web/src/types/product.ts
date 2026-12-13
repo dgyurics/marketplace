@@ -16,6 +16,7 @@ export interface Product {
   inventory: number
   category?: Category
   featured: boolean
+  member_only: boolean
   negotiable: boolean
   sort_order?: number
   tax_code?: string
@@ -24,7 +25,7 @@ export interface Product {
   updated_at?: string
 }
 
-export type SortBy = 'price' | 'popularity' | 'newest'
+export type SortBy = 'newest'
 
 export interface ProductFilters {
   categories?: string[]

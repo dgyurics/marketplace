@@ -20,7 +20,7 @@
             <img :src="img.url" :alt="product.name" class="gallery-image" />
           </SwiperSlide>
         </Swiper>
-        <p v-else class="image-placeholder">No photo available</p>
+        <p v-else class="image-placeholder">{{ product.id ? 'No photo available' : '' }}</p>
       </div>
 
       <div class="product-info">
@@ -102,6 +102,7 @@ const product = reactive<Product>({
   inventory: 0,
   cart_limit: 0,
   featured: false,
+  member_only: false,
   negotiable: false,
 })
 

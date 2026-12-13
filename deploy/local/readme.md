@@ -15,19 +15,25 @@ All commands run from the project root.
 cp deploy/local/example.env deploy/local/.env
 ```
 
-2. Generate RSA keys
+2. Install dependencies
+```bash
+make install
+```
+
+3. Generate RSA keys
 ```bash
 make keys
 cp private.pem deploy/local/
 cp public.pem deploy/local/
 ```
+`make keys` replaces existing `private.pem` and `public.pem` files in the project root.
 
-3. Start Postgres and supporting services
+4. Start Postgres and supporting services
 ```bash
 docker compose -f deploy/local/docker-compose.yaml up -d
 ```
 
-4. Start backend and frontend
+5. Start backend and frontend
 ```bash
 make -j2 dev-backend dev-frontend
 ```
@@ -39,6 +45,8 @@ make -j2 dev-backend dev-frontend
 
 Admin login: `admin@marketplace.com` / `admin`
 
+To run without Stripe, set `STRIPE_ENABLED=false` in `deploy/local/.env`. To accept orders without Stripe, also set `PAYMENT_ON_DELIVERY_ENABLED=true`.
+
 ## Stripe (Optional)
 
 To enable payment processing locally, you will want the [Stripe CLI](https://docs.stripe.com/stripe-cli). Afterwards, follow the below steps:
@@ -46,11 +54,13 @@ To enable payment processing locally, you will want the [Stripe CLI](https://doc
 1. Create a [Stripe account](https://stripe.com)
 2. Set the following in `deploy/local/.env`:
    - `STRIPE_SECRET_KEY` — Stripe Dashboard → Developers → API Keys
-   - `STRIPE_WEBHOOK_SIGNING_SECRET` — Stripe Dashboard → Developers → Webhooks (create a test endpoint)
+   - `STRIPE_ENABLED=true`
    - `VITE_STRIPE_PUBLISHABLE_KEY` — Stripe Dashboard → Developers → API Keys
-3. Start all services:
+3. Start the Stripe listener:
 ```bash
-make -j3 dev-backend dev-frontend stripe-listen
+make stripe-listen
 ```
+
+4. Set `STRIPE_WEBHOOK_SIGNING_SECRET` in `deploy/local/.env` to the secret printed by the listener, then restart the backend.
 
 The Stripe CLI forwards webhook events to `http://localhost:8000/payment/events`. Dashboard webhook configuration is only needed for production.

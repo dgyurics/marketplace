@@ -12,13 +12,14 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/dgyurics/marketplace/types"
 	"github.com/dgyurics/marketplace/utilities"
 )
 
 type ImageTransformService interface {
-	Transform(ctx context.Context, filePath, filename string) (string, error)
+	Transform(ctx context.Context, filePath, filename, prompt string) (string, error)
 }
 
 type imageTransformService struct {
@@ -31,7 +32,7 @@ func NewImageTransformService(client *http.Client, config types.ImageTransformCo
 }
 
 // Transform processes the image when image transformations are enabled.
-func (s *imageTransformService) Transform(ctx context.Context, filePath, filename string) (string, error) {
+func (s *imageTransformService) Transform(ctx context.Context, filePath, filename, prompt string) (string, error) {
 	if !s.config.Enabled {
 		return filePath, nil
 	}
@@ -39,7 +40,7 @@ func (s *imageTransformService) Transform(ctx context.Context, filePath, filenam
 	case types.ImageTransformProviderRembg:
 		return s.removeBackground(ctx, filePath, filename)
 	case types.ImageTransformProviderOpenAI:
-		return s.transformOpenAI(ctx, filePath)
+		return s.transformOpenAI(ctx, filePath, prompt)
 	default:
 		return "", fmt.Errorf("unsupported image transform provider: %q", s.config.Provider)
 	}
@@ -49,7 +50,7 @@ const imageEnhancementPrompt = "Keep the product unchanged, including its propor
 
 // transformOpenAI requests an enhanced PNG, then overwrites the stored image.
 // BaseURL is the complete image-edit endpoint, e.g. https://api.openai.com/v1/images/edits.
-func (s *imageTransformService) transformOpenAI(ctx context.Context, filePath string) (string, error) {
+func (s *imageTransformService) transformOpenAI(ctx context.Context, filePath, prompt string) (string, error) {
 	if s.config.APIKey == "" || s.config.Model == "" {
 		return "", fmt.Errorf("openai image transformation requires an API key and model")
 	}
@@ -59,14 +60,20 @@ func (s *imageTransformService) transformOpenAI(ctx context.Context, filePath st
 		return "", fmt.Errorf("failed to read image file: %w", err)
 	}
 
+	background := "auto"
+	if strings.TrimSpace(prompt) == "" {
+		prompt = imageEnhancementPrompt
+		background = "transparent"
+	}
+
 	// Build the request, sending the image inline as a data URL
 	imageURL := utilities.DataURL(original)
 	payload := map[string]any{
 		"model":         s.config.Model,
 		"images":        []map[string]string{{"image_url": imageURL}},
-		"prompt":        imageEnhancementPrompt,
-		"background":    "transparent", // remove the background
-		"output_format": "png",         // PNG supports transparency
+		"prompt":        prompt,
+		"background":    background,
+		"output_format": "png", // PNG supports transparency
 		"quality":       "medium",
 		"size":          "auto", // keep the original dimensions
 		"n":             1,      // one result

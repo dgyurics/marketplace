@@ -41,7 +41,7 @@ const fetchProducts = async () => {
       filters.categories = [props.category]
     }
 
-    // Set sorting if we have it (new/popular routes)
+    // Set sorting if we have it (new products route)
     if (props.sortBy) {
       filters.sortBy = props.sortBy
     }

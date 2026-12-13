@@ -25,7 +25,7 @@ func TestImageTransformService_Disabled(t *testing.T) {
 	service := services.NewImageTransformService(nil, types.ImageTransformConfig{})
 	path := filepath.Join(t.TempDir(), "image.png")
 
-	result, err := service.Transform(context.Background(), path, "image.png")
+	result, err := service.Transform(context.Background(), path, "image.png", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, path, result)
@@ -71,7 +71,7 @@ func TestImageTransformService_Transform(t *testing.T) {
 				BaseURL:  server.URL,
 				Model:    "test-model",
 			})
-			result, err := service.Transform(context.Background(), path, "image.png")
+			result, err := service.Transform(context.Background(), path, "image.png", "")
 			assert.True(t, called)
 			if tc.status == http.StatusOK {
 				require.NoError(t, err)
@@ -97,7 +97,7 @@ func TestImageTransformService_UnsupportedProvider(t *testing.T) {
 		Provider: "unknown",
 	})
 
-	_, err := service.Transform(context.Background(), "image.png", "image.png")
+	_, err := service.Transform(context.Background(), "image.png", "image.png", "")
 
 	require.ErrorContains(t, err, "unsupported image transform provider")
 }
@@ -112,8 +112,10 @@ func TestImageTransformService_OpenAI(t *testing.T) {
 		status    int
 		body      string
 		wantError string
+		prompt    string
 	}{
 		{name: "success", status: http.StatusOK, body: `{"data":[{"b64_json":"` + encoded + `"}]}`},
+		{name: "custom prompt", status: http.StatusOK, body: `{"data":[{"b64_json":"` + encoded + `"}]}`, prompt: "Just remove the background"},
 		{name: "provider error", status: http.StatusUnauthorized, body: `{"error":{"message":"Invalid API key"}}`, wantError: "401 Unauthorized: Invalid API key"},
 		{name: "invalid response", status: http.StatusOK, body: `not json`, wantError: "decode openai response"},
 		{name: "missing image", status: http.StatusOK, body: `{"data":[]}`, wantError: "did not return an image"},
@@ -139,8 +141,13 @@ func TestImageTransformService_OpenAI(t *testing.T) {
 				}
 				if assert.NoError(t, json.NewDecoder(r.Body).Decode(&payload)) {
 					assert.Equal(t, "test-model", payload.Model)
-					assert.NotEmpty(t, payload.Prompt)
-					assert.Equal(t, "transparent", payload.Background)
+					if tc.prompt == "" {
+						assert.NotEmpty(t, payload.Prompt)
+						assert.Equal(t, "transparent", payload.Background)
+					} else {
+						assert.Equal(t, tc.prompt, payload.Prompt)
+						assert.Equal(t, "auto", payload.Background)
+					}
 					assert.Equal(t, "png", payload.OutputFormat)
 					if assert.Len(t, payload.Images, 1) {
 						assert.Equal(t, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(original.Bytes()), payload.Images[0].URL)
@@ -157,7 +164,7 @@ func TestImageTransformService_OpenAI(t *testing.T) {
 				Model:    "test-model",
 				APIKey:   "test-key",
 			})
-			result, err := service.Transform(context.Background(), path, "image.png")
+			result, err := service.Transform(context.Background(), path, "image.png", tc.prompt)
 			if tc.wantError == "" {
 				require.NoError(t, err)
 				assert.Equal(t, path, result)

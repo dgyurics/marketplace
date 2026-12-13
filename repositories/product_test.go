@@ -65,6 +65,28 @@ func TestCreateProduct(t *testing.T) {
 	assert.Equal(t, product.Category.ID, saved.Category.ID)
 }
 
+func TestMemberOnlyProduct(t *testing.T) {
+	ctx := context.Background()
+	repo := NewProductRepository(dbPool)
+	product := newProductFixture(t)
+	product.MemberOnly = true
+	require.NoError(t, repo.CreateProduct(ctx, product))
+
+	saved, err := repo.GetProductByID(ctx, product.ID)
+	require.NoError(t, err)
+	assert.True(t, saved.MemberOnly)
+	for _, visible := range []bool{false, true} {
+		products, err := repo.GetProducts(ctx, types.ProductFilter{MemberOnly: visible, Categories: []string{product.Category.Slug}, Page: 1, Limit: 10})
+		require.NoError(t, err)
+		assert.Equal(t, visible, len(products) == 1)
+	}
+	saved.MemberOnly = false
+	require.NoError(t, repo.UpdateProduct(ctx, saved))
+	saved, err = repo.GetProductByID(ctx, product.ID)
+	require.NoError(t, err)
+	assert.False(t, saved.MemberOnly)
+}
+
 func TestBorrowOnlyProduct(t *testing.T) {
 	ctx := context.Background()
 	repo := NewProductRepository(dbPool)
@@ -193,11 +215,12 @@ func TestProductImages(t *testing.T) {
 	third := newProductFixture(t)
 	second.Category = first.Category
 	third.Category = first.Category
-	first.Price = util.Ptr(int64(100))
-	second.Price = util.Ptr(int64(200))
-	third.Price = util.Ptr(int64(300))
+	first.SortOrder = 1
+	second.SortOrder = 2
+	third.SortOrder = 3
 	for _, product := range []*types.Product{first, second, third} {
 		require.NoError(t, repo.CreateProduct(ctx, product))
+		require.NoError(t, repo.UpdateProduct(ctx, *product))
 	}
 
 	images := []types.Image{
@@ -221,7 +244,7 @@ func TestProductImages(t *testing.T) {
 	require.NotNil(t, saved.Images)
 	require.Empty(t, saved.Images)
 
-	products, err := repo.GetProducts(ctx, types.ProductFilter{Categories: []string{first.Category.Slug}, SortBy: types.SortByPrice, Limit: 2, Page: 1})
+	products, err := repo.GetProducts(ctx, types.ProductFilter{Categories: []string{first.Category.Slug}, SortBy: types.SortBySortOrder, Limit: 2, Page: 1})
 	require.NoError(t, err)
 	require.Len(t, products, 2)
 	require.Equal(t, third.ID, products[0].ID)
@@ -229,7 +252,7 @@ func TestProductImages(t *testing.T) {
 	require.Empty(t, products[0].Images)
 	require.Equal(t, []types.Image{secondImage}, products[1].Images)
 
-	products, err = repo.GetProducts(ctx, types.ProductFilter{Categories: []string{first.Category.Slug}, SortBy: types.SortByPrice, Limit: 2, Page: 2})
+	products, err = repo.GetProducts(ctx, types.ProductFilter{Categories: []string{first.Category.Slug}, SortBy: types.SortBySortOrder, Limit: 2, Page: 2})
 	require.NoError(t, err)
 	require.Len(t, products, 1)
 	require.Equal(t, images, products[0].Images)

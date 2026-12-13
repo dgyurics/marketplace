@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine3.22 AS builder
+FROM golang:1.26-alpine3.22 AS builder
 
 WORKDIR /app
 
@@ -20,6 +20,8 @@ COPY db/ db/
 RUN CGO_ENABLED=0 GOOS=linux go build -o bin/marketplace ./cmd/marketplace
 
 FROM alpine:3.22
+
+RUN apk add --no-cache curl
 
 # Copy binary
 COPY --from=builder /app/bin/marketplace .

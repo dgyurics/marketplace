@@ -57,7 +57,7 @@ const (
 //
 //	Form: multipart/form-data with "image" file field
 //	Query: transform=true (optional, blocks until transformation completes)
-//	Fields: type (hero|gallery|thumbnail, default: gallery), alt_text (optional)
+//	Fields: type (hero|gallery|thumbnail, default: gallery), alt_text and prompt (optional)
 //
 // Response: 201 Created with image path
 func (h *ImageRoutes) UploadImage(w http.ResponseWriter, r *http.Request) {
@@ -91,7 +91,7 @@ func (h *ImageRoutes) UploadImage(w http.ResponseWriter, r *http.Request) {
 	// FIXME times out after 30 seconds. implement background running job + endpoint to poll status
 	// Transform if requested; the service checks whether transformations are enabled.
 	if transform {
-		if _, err := h.imageTransformService.Transform(r.Context(), imagePath, filename); err != nil {
+		if _, err := h.imageTransformService.Transform(r.Context(), imagePath, filename, r.FormValue("prompt")); err != nil {
 			slog.Error("error transforming image", "productID", productID, "imgPath", imagePath, "error", err)
 			if err := os.Remove(imagePath); err != nil {
 				slog.Error("error removing failed upload", "imgPath", imagePath, "error", err)

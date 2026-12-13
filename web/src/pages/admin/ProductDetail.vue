@@ -31,6 +31,10 @@
 
         <div class="checkbox-group">
           <label class="checkbox-label">
+            <input v-model="editProduct.member_only" type="checkbox" />
+            <span>Member</span>
+          </label>
+          <label class="checkbox-label">
             <input v-model="editProduct.featured" type="checkbox" />
             <span>Featured</span>
           </label>
@@ -131,6 +135,7 @@ const editProduct = ref({
   inventory: '',
   cart_limit: '',
   featured: false,
+  member_only: false,
   negotiable: false,
   sort_order: 0,
 })
@@ -155,6 +160,7 @@ const fetchProduct = async () => {
       inventory: data.inventory,
       cart_limit: data.cart_limit,
       featured: data.featured ?? false,
+      member_only: data.member_only ?? false,
       negotiable: data.negotiable ?? false,
       sort_order: data.sort_order ?? 0,
     }
@@ -195,6 +201,7 @@ const handleSubmit = async () => {
       inventory: editProduct.value.inventory,
       cart_limit: editProduct.value.cart_limit || undefined,
       featured: editProduct.value.featured,
+      member_only: editProduct.value.member_only,
       negotiable: editProduct.value.negotiable,
       sort_order: editProduct.value.sort_order,
       // Include category if one is selected
