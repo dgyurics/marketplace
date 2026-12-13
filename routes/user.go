@@ -439,7 +439,7 @@ func (h *UserRoutes) RemoveUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserRoutes) RegisterRoutes() {
 	h.mux.Handle("POST /users/login", h.limit(h.Login, 5, time.Hour))
-	h.mux.Handle("POST /users/refresh-token", h.limit(h.RefreshToken, 5, time.Hour))
+	h.mux.Handle("POST /users/refresh-token", h.limit(h.RefreshToken, 60, time.Hour))
 	h.mux.Handle("POST /users/guest", h.limit(h.CreateGuestUser, 3, time.Hour))
 	h.mux.Handle("PUT /users/change-password", h.secure(types.RoleUser)(h.limit(h.ChangePassword, 5, time.Hour)))
 	h.mux.Handle("POST /users/set-password", h.secure(types.RoleUser)(h.limit(h.SetPassword, 5, time.Hour)))
