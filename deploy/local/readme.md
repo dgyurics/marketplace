@@ -1,66 +1,48 @@
 # Local Development
 
-## Prerequisites
+Install [Go 1.26+](https://go.dev/dl/), [Node.js 26+](https://nodejs.org/) (npm 11+), and [Docker Desktop](https://www.docker.com/products/docker-desktop/). Start Docker Desktop before continuing. You also need Git, Make, and OpenSSL.
 
-- [Go](https://go.dev/dl/)
-- [Node.js](https://nodejs.org/)
-- [Docker](https://docs.docker.com/get-docker/)
+## First run
 
-## Setup
-
-All commands run from the project root.
-
-1. Copy env
 ```bash
-cp deploy/local/example.env deploy/local/.env
+git clone https://github.com/dgyurics/marketplace.git
+cd marketplace
+make setup
+make dev
 ```
 
-2. Install dependencies
+Keep this terminal running. The backend creates the database tables and admin account automatically.
+
+- App: http://localhost
+- Admin login: `admin@marketplace.com` / `admin`
+- Local email inbox: http://localhost:8025 (Mailpit captures emails; no SMTP account needed)
+
+Use `http://localhost`, not Vite's `:5173` URL, so API and image requests go through the local proxy.
+
+## Background removal (optional)
+
 ```bash
-make install
+docker compose -f deploy/local/docker-compose.yaml up -d rembg
 ```
 
-3. Generate RSA keys
-```bash
-make keys
-cp private.pem deploy/local/
-cp public.pem deploy/local/
-```
-`make keys` replaces existing `private.pem` and `public.pem` files in the project root.
+The first build downloads the image-processing dependencies and model and can take several minutes. Set `IMAGE_TRANSFORM_ENABLED=true` in `deploy/local/.env`, then restart the app. This service uses port 5532.
 
-4. Start Postgres and supporting services
-```bash
-docker compose -f deploy/local/docker-compose.yaml up -d
-```
+## Stripe (optional)
 
-5. Start backend and frontend
-```bash
-make -j2 dev-backend dev-frontend
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and get test API keys from your [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys).
+
+Set these in `deploy/local/.env`:
+
+```dotenv
+STRIPE_ENABLED=true
+STRIPE_SECRET_KEY=sk_test_...
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-| Service | URL |
-|---------|-----|
-| App | http://localhost |
-| Mailpit | http://localhost:8025 |
+In a second terminal, from the project root:
 
-Admin login: `admin@marketplace.com` / `admin`
-
-To run without Stripe, set `STRIPE_ENABLED=false` in `deploy/local/.env`. To accept orders without Stripe, also set `PAYMENT_ON_DELIVERY_ENABLED=true`.
-
-## Stripe (Optional)
-
-To enable payment processing locally, you will want the [Stripe CLI](https://docs.stripe.com/stripe-cli). Afterwards, follow the below steps:
-
-1. Create a [Stripe account](https://stripe.com)
-2. Set the following in `deploy/local/.env`:
-   - `STRIPE_SECRET_KEY` — Stripe Dashboard → Developers → API Keys
-   - `STRIPE_ENABLED=true`
-   - `VITE_STRIPE_PUBLISHABLE_KEY` — Stripe Dashboard → Developers → API Keys
-3. Start the Stripe listener:
 ```bash
 make stripe-listen
 ```
 
-4. Set `STRIPE_WEBHOOK_SIGNING_SECRET` in `deploy/local/.env` to the secret printed by the listener, then restart the backend.
-
-The Stripe CLI forwards webhook events to `http://localhost:8000/payment/events`. Dashboard webhook configuration is only needed for production.
+Keep the listener running. Copy its `whsec_...` value into `STRIPE_WEBHOOK_SIGNING_SECRET` in `deploy/local/.env`, then restart the app so both backend and frontend load the new settings. The listener forwards events to `http://localhost:8000/payment/events`; no Dashboard webhook is needed locally.
