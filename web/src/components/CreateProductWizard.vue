@@ -61,7 +61,6 @@
             <textarea
               v-model="instructions"
               class="assistant-input"
-              aria-label="Additional context"
               placeholder="Optional context or instructions…"
               :disabled="autofilling"
               rows="2"
@@ -541,6 +540,13 @@ onMounted(createDraft)
 .btn-primary {
   flex: 1;
   max-width: 300px;
+}
+
+@media (max-width: 768px) {
+  .checkbox-group {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 }
 
 @media (max-width: 480px) {

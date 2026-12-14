@@ -1,6 +1,6 @@
 <template>
   <div class="product-detail">
-    <nav class="product-breadcrumb" aria-label="Breadcrumb">
+    <nav class="product-breadcrumb">
       <router-link to="/">Marketplace</router-link>
       <span aria-hidden="true">/</span>
       <span>{{ product.name || 'Item details' }}</span>

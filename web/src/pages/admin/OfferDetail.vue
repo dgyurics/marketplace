@@ -5,12 +5,7 @@
         <h1>Offer Details</h1>
         <div class="meta">
           <span class="id">ID: {{ offer.id }}</span>
-          <select
-            v-model="currentStatus"
-            class="status-select"
-            aria-label="Offer status"
-            @change="handleStatusChange"
-          >
+          <select v-model="currentStatus" class="status-select" @change="handleStatusChange">
             <option v-for="status in statusOptions" :key="status" :value="status">
               {{ status }}
             </option>

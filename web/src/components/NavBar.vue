@@ -30,14 +30,13 @@
             ref="mobileMenuBtn"
             :tabindex="0"
             class="mobile-menu-btn"
-            aria-label="Toggle navigation"
             :aria-expanded="isMobileMenuOpen"
             @click="toggleMobileMenu"
           >
             <Bars3Icon class="icon" />
           </button>
 
-          <router-link to="/cart" :tabindex="0" class="cart-link" aria-label="Shopping bag">
+          <router-link to="/cart" :tabindex="0" class="cart-link">
             <ShoppingBagIcon class="icon" />
             <span v-if="cartStore.hasItems" class="cart-count">{{ cartStore.totalQuantity }}</span>
           </router-link>
@@ -46,14 +45,13 @@
             to="/inbox"
             :tabindex="0"
             class="inbox-link"
-            aria-label="Inbox"
           >
             <EnvelopeIcon class="icon" />
             <span v-if="inboxStore.unreadCount > 0" class="inbox-count">{{
               inboxStore.unreadCount
             }}</span>
           </router-link>
-          <router-link to="/auth" :tabindex="0" aria-label="Your account">
+          <router-link to="/auth" :tabindex="0">
             <UserIcon class="icon" />
           </router-link>
         </div>

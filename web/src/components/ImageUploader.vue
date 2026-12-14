@@ -59,7 +59,6 @@
             <textarea
               v-model="prompt"
               class="assistant-input"
-              aria-label="Enhancement instructions"
               placeholder="Optional context or instructions…"
               :disabled="uploading"
               rows="2"
