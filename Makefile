@@ -2,7 +2,7 @@
 # Marketplace Build System
 # ============================================================================
 
-.PHONY: all clean setup install dev dev-dependencies dev-all build test coverage keys stripe id help \
+.PHONY: all clean setup setup-prod prod install dev dev-dependencies dev-all build test coverage keys stripe id help \
 	dev-backend dev-frontend build-backend build-frontend build-prod build-backend-prod \
 	install-backend install-frontend test-verbose test-no-cache coverage-report coverage-func \
 	generate-secret stripe-listen stripe-update stripe-confirm stripe-refund \
@@ -37,6 +37,8 @@ help:
 	@echo "Available targets:"
 	@echo "  setup        - Set up local configuration, keys, and dependencies"
 	@echo "  dev          - Start development environment"
+	@echo "  setup-prod   - Create production configuration and keys"
+	@echo "  prod         - Build and start production containers"
 	@echo "  build        - Build both backend and frontend"
 	@echo "  test         - Run all tests"
 	@echo "  clean        - Clean all generated files"
@@ -75,6 +77,24 @@ dev-backend: build-backend
 
 dev-frontend: build-backend
 	cd $(WEB_DIR) && npm run dev -- --open http://localhost
+
+# ============================================================================
+# Production
+# ============================================================================
+
+setup-prod: deploy/prod/.env deploy/prod/public.pem
+
+deploy/prod/.env:
+	sh deploy/prod/setup-env.sh
+
+deploy/prod/private.pem:
+	openssl genpkey -algorithm RSA -out deploy/prod/private.pem -pkeyopt rsa_keygen_bits:2048
+
+deploy/prod/public.pem: deploy/prod/private.pem
+	openssl rsa -pubout -in deploy/prod/private.pem -out deploy/prod/public.pem
+
+prod:
+	docker compose -f deploy/prod/docker-compose.yaml up -d --build
 
 # ============================================================================
 # Build
