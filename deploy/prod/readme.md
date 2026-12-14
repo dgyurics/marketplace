@@ -16,8 +16,6 @@ make prod
 
 Open your site and log in with `admin@marketly.com` / `admin`. Change the admin password before making the site public.
 
-Setup generates secrets and signing keys once. Keep `deploy/prod/.env` and the keys; repeating setup preserves them. Database tables are created automatically. Pay on delivery works by default.
-
 ## HTTPS
 
 Point your domain to the server. Use a reverse proxy such as Caddy or Nginx to provide HTTPS and forward requests to port **8080**. Set `BASE_URL` to your HTTPS address.
