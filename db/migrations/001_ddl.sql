@@ -282,7 +282,7 @@ CREATE UNLOGGED TABLE rate_limits (
     PRIMARY KEY (ip_address, path)
 );
 
--- Defines shipping zones supported by the marketplace
+-- Defines shipping zones supported by the marketly
 CREATE TABLE shipping_zones (
     id BIGINT PRIMARY KEY,
     country CHAR(2) NOT NULL,
@@ -295,7 +295,7 @@ CREATE UNIQUE INDEX shipping_zones_postal_code_unique
 ON shipping_zones (postal_code)
 WHERE postal_code != '';
 
--- Defines shipping zones NOT supported by the marketplace
+-- Defines shipping zones NOT supported by the marketly
 CREATE TABLE shipping_exclusions (
     id BIGINT PRIMARY KEY,
     country CHAR(2) NOT NULL,
@@ -355,7 +355,7 @@ CREATE INDEX idx_messages_sender_id
 ON messages (sender_id);
 
 -- Accounts
-INSERT INTO users (id, email, password_hash, role, verified) VALUES (114717860949983232, 'admin@marketplace.com', '$2a$10$foTM0ULLDB3KW1uhsCkTkesYQknpocAbMNT4Xfdp.vQ1C1U4HLfai', 'admin', true);
+INSERT INTO users (id, email, password_hash, role, verified) VALUES (114717860949983232, 'admin@marketly.com', '$2a$10$foTM0ULLDB3KW1uhsCkTkesYQknpocAbMNT4Xfdp.vQ1C1U4HLfai', 'admin', true);
 INSERT INTO users (id, role, verified) VALUES (1,'system',true);
 
 -- Tax rates

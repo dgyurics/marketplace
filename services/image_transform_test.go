@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

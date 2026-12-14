@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 type RateLimitRepository interface {

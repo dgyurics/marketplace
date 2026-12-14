@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 // TODO: Refactor email architecture into two layers:

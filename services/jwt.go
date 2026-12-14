@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 	"github.com/golang-jwt/jwt/v5"
 )
 

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dgyurics/marketplace/middleware"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/middleware"
+	"github.com/dgyurics/marketly/types"
 )
 
 type BaseRouter interface {

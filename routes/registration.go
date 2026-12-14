@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
-	u "github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
+	u "github.com/dgyurics/marketly/utilities"
 )
 
 type RegistrationRoutes struct {

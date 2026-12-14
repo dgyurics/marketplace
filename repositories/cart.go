@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"log/slog"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 type CartRepository interface {

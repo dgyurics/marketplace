@@ -1,10 +1,10 @@
 <template>
   <footer class="footer">
     <p>
-      © Open Marketplace Project
+      © Open Marketly Project
       <BuildingStorefrontIcon class="footer-icon" />
       <span class="separator">|</span>
-      <a href="https://github.com/dgyurics/marketplace">View Source</a>
+      <a href="https://github.com/dgyurics/marketly">View Source</a>
     </p>
   </footer>
 </template>

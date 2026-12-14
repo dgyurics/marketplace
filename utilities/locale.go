@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 // Locale holds the active locale for the running application.

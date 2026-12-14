@@ -1,4 +1,4 @@
-module github.com/dgyurics/marketplace
+module github.com/dgyurics/marketly
 
 go 1.26.0
 

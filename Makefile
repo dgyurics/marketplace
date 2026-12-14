@@ -1,5 +1,5 @@
 # ============================================================================
-# Marketplace Build System
+# Marketly Build System
 # ============================================================================
 
 .PHONY: all clean setup setup-prod prod install dev dev-dependencies dev-all build test coverage keys stripe id help \
@@ -13,11 +13,11 @@
 # ============================================================================
 
 # Build Configuration
-BINARY = bin/marketplace
+BINARY = bin/marketly
 
 # Directories
 WEB_DIR = web
-SRC_DIR = ./cmd/marketplace
+SRC_DIR = ./cmd/marketly
 
 # Security Files
 PRIVATE_KEY_FILE = private.pem

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dgyurics/marketplace/types"
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/types"
+	"github.com/dgyurics/marketly/utilities"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

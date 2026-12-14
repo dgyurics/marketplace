@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://github.com/dgyurics/marketplace/blob/main/logo.png?raw=true" alt="marketplace" width="300">
+  <img src="https://github.com/dgyurics/marketly/blob/main/logo.png?raw=true" alt="Marketly" width="300">
 </div>
 
 A self-hosted e-commerce framework designed for local businesses and community commerce. Minimal external dependencies and maximum self-reliance. See [https://marketly.sh](https://marketly.sh)

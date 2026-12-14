@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
 )
 
 type Authorizer interface {

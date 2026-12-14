@@ -17,14 +17,14 @@ COPY middleware/ middleware/
 COPY db/ db/
 
 # Build application
-RUN CGO_ENABLED=0 GOOS=linux go build -o bin/marketplace ./cmd/marketplace
+RUN CGO_ENABLED=0 GOOS=linux go build -o bin/marketly ./cmd/marketly
 
 FROM alpine:3.22
 
 RUN apk add --no-cache curl
 
 # Copy binary
-COPY --from=builder /app/bin/marketplace .
+COPY --from=builder /app/bin/marketly .
 
 # Copy JWT keys
 COPY deploy/prod/private.pem deploy/prod/public.pem ./
@@ -36,4 +36,4 @@ COPY utilities/templates utilities/templates
 COPY db/migrations db/migrations
 
 EXPOSE 8000
-CMD ["./marketplace"]
+CMD ["./marketly"]

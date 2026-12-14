@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 	_ "github.com/lib/pq"
 )
 

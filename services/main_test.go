@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/utilities"
 )
 
 func TestMain(m *testing.M) {

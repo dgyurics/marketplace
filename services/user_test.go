@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dgyurics/marketplace/repositories"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/repositories"
+	"github.com/dgyurics/marketly/types"
 	"golang.org/x/crypto/bcrypt"
 )
 

@@ -34,7 +34,7 @@ if ! docker volume inspect "$VOLUME" >/dev/null 2>&1; then
 fi
 
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-BACKUP_DIR="$BACKUP_DEST/marketplace-local-backup_$TIMESTAMP"
+BACKUP_DIR="$BACKUP_DEST/marketly-local-backup_$TIMESTAMP"
 mkdir -p "$BACKUP_DIR"
 
 print_info "Starting backup to: $BACKUP_DIR"

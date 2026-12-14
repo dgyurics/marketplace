@@ -1,4 +1,4 @@
-name: marketplace
+name: marketly
 
 services:
   nginx:
@@ -25,7 +25,7 @@ services:
           memory: 32m
           cpus: "0.10"
     ports:
-      - "${MARKETPLACE_LISTEN:-8080}:80"
+      - "${MARKETLY_LISTEN:-8080}:80"
     volumes:
       - nginx-image-cache:/var/cache/nginx/images
     networks:

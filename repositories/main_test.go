@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dgyurics/marketplace/db"
-	"github.com/dgyurics/marketplace/types"
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/db"
+	"github.com/dgyurics/marketly/types"
+	"github.com/dgyurics/marketly/utilities"
 )
 
 var dbPool *sql.DB

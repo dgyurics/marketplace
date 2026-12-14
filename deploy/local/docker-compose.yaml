@@ -1,4 +1,4 @@
-name: marketplace-dev
+name: marketly-dev
 
 services:
   nginx:

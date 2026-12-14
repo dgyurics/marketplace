@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
+	"github.com/dgyurics/marketly/utilities"
 	"github.com/stretchr/testify/assert"
 )
 

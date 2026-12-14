@@ -3,7 +3,7 @@ package routes
 import (
 	"net/http"
 
-	u "github.com/dgyurics/marketplace/utilities"
+	u "github.com/dgyurics/marketly/utilities"
 )
 
 type HealthRoutes struct {

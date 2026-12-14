@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -6,7 +6,7 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/utilities"
 )
 
 func main() {

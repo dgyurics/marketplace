@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )

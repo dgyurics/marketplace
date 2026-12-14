@@ -1,7 +1,7 @@
 <template>
   <div class="product-detail">
     <nav class="product-breadcrumb">
-      <router-link to="/">Marketplace</router-link>
+      <router-link to="/">Marketly</router-link>
       <span aria-hidden="true">/</span>
       <span>{{ product.name || 'Item details' }}</span>
     </nav>

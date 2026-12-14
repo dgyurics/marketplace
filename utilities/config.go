@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 // LoadConfig loads the configuration from environment variables

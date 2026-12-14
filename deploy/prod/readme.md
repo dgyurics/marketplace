@@ -3,8 +3,8 @@
 Install Docker with Compose, Git, Make, and OpenSSL. Run these commands on your server:
 
 ```sh
-git clone https://github.com/dgyurics/marketplace.git
-cd marketplace
+git clone https://github.com/dgyurics/marketly.git
+cd marketly
 make setup-prod
 ```
 
@@ -14,7 +14,7 @@ Set `BASE_URL` in `deploy/prod/.env` to your site's address, then start:
 make prod
 ```
 
-Open your site and log in with `admin@marketplace.com` / `admin`. Change the admin password before making the site public.
+Open your site and log in with `admin@marketly.com` / `admin`. Change the admin password before making the site public.
 
 Setup generates secrets and signing keys once. Keep `deploy/prod/.env` and the keys; repeating setup preserves them. Database tables are created automatically. Pay on delivery works by default.
 
@@ -22,7 +22,7 @@ Setup generates secrets and signing keys once. Keep `deploy/prod/.env` and the k
 
 Point your domain to the server. Use a reverse proxy such as Caddy or Nginx to provide HTTPS and forward requests to port **8080**. Set `BASE_URL` to your HTTPS address.
 
-For LAN access, use an address such as `http://192.168.1.10:8080`. Change `MARKETPLACE_LISTEN` in `.env` to use a different port.
+For LAN access, use an address such as `http://192.168.1.10:8080`. Change `MARKETLY_LISTEN` in `.env` to use a different port.
 
 ## Update
 

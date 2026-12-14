@@ -5,8 +5,8 @@ Install [Go 1.26+](https://go.dev/dl/), [Node.js 26+](https://nodejs.org/) (npm 
 ## First run
 
 ```bash
-git clone https://github.com/dgyurics/marketplace.git
-cd marketplace
+git clone https://github.com/dgyurics/marketly.git
+cd marketly
 make setup
 make dev
 ```
@@ -14,7 +14,7 @@ make dev
 Keep this terminal running. The backend creates the database tables and admin account automatically.
 
 - App: http://localhost
-- Admin login: `admin@marketplace.com` / `admin`
+- Admin login: `admin@marketly.com` / `admin`
 - Local email inbox: http://localhost:8025 (Mailpit captures emails; no SMTP account needed)
 
 Use `http://localhost`, not Vite's `:5173` URL, so API and image requests go through the local proxy.

@@ -4,7 +4,7 @@
       <!-- Left: Logo -->
       <div class="nav-left">
         <div class="logo">
-          <router-link to="/" :tabindex="0">marketplace</router-link>
+          <router-link to="/" :tabindex="0">marketly</router-link>
         </div>
       </div>
 

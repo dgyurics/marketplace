@@ -1,7 +1,7 @@
 /*
-Marketplace - Open Source E-commerce Platform
+Marketly - Open Source E-commerce Platform
 Created by Dennis Gyurics
-https://github.com/dgyurics/marketplace
+https://github.com/dgyurics/marketly
 Licensed under MIT License
 */
 package main
@@ -16,13 +16,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dgyurics/marketplace/db"
-	"github.com/dgyurics/marketplace/middleware"
-	"github.com/dgyurics/marketplace/repositories"
-	"github.com/dgyurics/marketplace/routes"
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
-	"github.com/dgyurics/marketplace/utilities"
+	"github.com/dgyurics/marketly/db"
+	"github.com/dgyurics/marketly/middleware"
+	"github.com/dgyurics/marketly/repositories"
+	"github.com/dgyurics/marketly/routes"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
+	"github.com/dgyurics/marketly/utilities"
 )
 
 func main() {

@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/types"
 )
 
 // InitLogger initializes the logger with the given log level.

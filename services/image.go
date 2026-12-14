@@ -14,8 +14,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/dgyurics/marketplace/repositories"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/repositories"
+	"github.com/dgyurics/marketly/types"
 )
 
 // ImageService handles image storage and produces signed transformation URLs

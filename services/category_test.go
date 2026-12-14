@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	"github.com/dgyurics/marketplace/services"
-	"github.com/dgyurics/marketplace/types"
+	"github.com/dgyurics/marketly/services"
+	"github.com/dgyurics/marketly/types"
 )
 
 type MockCategoryRepository struct {

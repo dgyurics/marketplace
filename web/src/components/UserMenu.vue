@@ -2,7 +2,7 @@
   <div class="account-menu" :class="{ 'account-menu--admin': isStaff }">
     <header class="account-header">
       <div>
-        <p class="account-eyebrow">{{ isStaff ? 'Store management' : 'Marketplace' }}</p>
+        <p class="account-eyebrow">{{ isStaff ? 'Store management' : 'Marketly' }}</p>
         <h1>{{ isStaff ? 'Your store, at a glance' : 'Your account' }}</h1>
         <p class="account-description">
           {{

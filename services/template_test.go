@@ -13,7 +13,7 @@ func TestRenderToString(t *testing.T) {
 	tmplMgr := &templateService{templates}
 
 	data := map[string]interface{}{
-		"ResetLink": "http://marketplace.com/user/password-reset/1234",
+		"ResetLink": "http://marketly.com/user/password-reset/1234",
 	}
 	output, err := tmplMgr.RenderHtmlToString(EmailPasswordReset, data)
 	assert.NoError(t, err, "Rendering should not return an error")
