@@ -16,7 +16,7 @@
       <UserCircleIcon v-else class="header-icon" />
     </header>
 
-    <nav v-if="isStaff" class="management-grid" aria-label="Store management">
+    <nav v-if="isStaff" class="management-grid">
       <router-link
         v-for="item in managementLinks"
         :key="item.to"
@@ -30,7 +30,7 @@
       </router-link>
     </nav>
 
-    <nav class="account-links" aria-label="Your account">
+    <nav class="account-links">
       <router-link to="/profile" class="account-link">
         <UserCircleIcon class="link-icon" />
         <span><strong>Profile</strong><small>Manage your account details</small></span>

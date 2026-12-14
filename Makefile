@@ -2,7 +2,7 @@
 # Marketplace Build System
 # ============================================================================
 
-.PHONY: all clean install dev build test coverage keys stripe id help \
+.PHONY: all clean setup install dev dev-dependencies dev-all build test coverage keys stripe id help \
 	dev-backend dev-frontend build-backend build-frontend build-prod build-backend-prod \
 	install-backend install-frontend test-verbose test-no-cache coverage-report coverage-func \
 	generate-secret stripe-listen stripe-update stripe-confirm stripe-refund \
@@ -35,6 +35,7 @@ all: dev
 
 help:
 	@echo "Available targets:"
+	@echo "  setup        - Set up local configuration, keys, and dependencies"
 	@echo "  dev          - Start development environment"
 	@echo "  build        - Build both backend and frontend"
 	@echo "  test         - Run all tests"
@@ -46,19 +47,28 @@ help:
 # Development
 # ============================================================================
 
-dev:
+setup: install deploy/local/.env deploy/local/public.pem
+
+deploy/local/.env:
+	cp deploy/local/example.env deploy/local/.env
+
+deploy/local/private.pem:
+	openssl genpkey -algorithm RSA -out deploy/local/private.pem -pkeyopt rsa_keygen_bits:2048
+
+deploy/local/public.pem: deploy/local/private.pem
+	openssl rsa -pubout -in deploy/local/private.pem -out deploy/local/public.pem
+
+dev: dev-dependencies
 	@echo "Starting development environment..."
-	@echo "Backend: http://localhost:8000"
-	@echo "Frontend: http://localhost:5173"
-	@make -j3 dev-backend stripe-listen dev-frontend
+	@echo "App: http://localhost"
+	# Run both servers together; each stays running until stopped.
+	$(MAKE) --jobs=2 dev-backend dev-frontend
 
 dev-dependencies:
 	@echo "Starting database and dependencies..."
-	docker compose -f deploy/local/docker-compose.yaml up -d
+	docker compose -f deploy/local/docker-compose.yaml up -d postgres imgproxy mailpit nginx
 
-dev-all:
-	@make dev
-	@make dev-dependencies
+dev-all: dev
 
 dev-backend: build-backend
 	./$(BINARY)

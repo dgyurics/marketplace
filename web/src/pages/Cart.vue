@@ -40,12 +40,7 @@
               <span class="item-price">{{ formatPrice(item.product.price) }}</span>
               <span class="item-quantity">Qty: {{ item.quantity }}</span>
             </div>
-            <button
-              class="remove-button"
-              :aria-label="`Remove ${item.product.name} from cart`"
-              :tabindex="0"
-              @click="removeFromCart(item.product.id)"
-            >
+            <button class="remove-button" :tabindex="0" @click="removeFromCart(item.product.id)">
               <TrashIcon class="remove-icon" />
             </button>
           </div>

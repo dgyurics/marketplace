@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -10,7 +11,8 @@ import (
 )
 
 type scheduleService struct {
-	db *sql.DB
+	db      *sql.DB
+	payment PaymentService
 }
 
 // ScheduleService is responsible for running tasks at intervals
@@ -18,9 +20,10 @@ type ScheduleService interface {
 	Start(ctx context.Context)
 }
 
-func NewScheduleService(db *sql.DB) ScheduleService {
+func NewScheduleService(db *sql.DB, payment PaymentService) ScheduleService {
 	return &scheduleService{
-		db: db,
+		db:      db,
+		payment: payment,
 	}
 }
 
@@ -65,9 +68,13 @@ func (s *scheduleService) runJob(ctx context.Context, name types.Job, interval t
 	if !s.shouldRunJob(ctx, name, interval) {
 		return
 	}
-	jobCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	jobCtx := ctx
+	if name != types.StaleOrders {
+		var cancel context.CancelFunc
+		jobCtx, cancel = context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+	}
 	err := run(jobCtx)
-	cancel()
 	if err != nil {
 		slog.ErrorContext(ctx, "Scheduled job failed", "job", name, "error", err)
 		return
@@ -81,32 +88,85 @@ func (s *scheduleService) runJob(ctx context.Context, name types.Job, interval t
 
 // Users have 15 minutes to fill out payment information upon reaching the payments page
 func (s *scheduleService) removeStaleOrders(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `
-		WITH canceled_orders AS (
-			UPDATE orders
-			SET status = 'canceled', updated_at = NOW()
-			WHERE
-				updated_at < NOW() - INTERVAL '15 minutes' AND (
-					status = 'draft' OR
-					(status = 'pending' AND payment_method = 'stripe')
-				)
-			RETURNING id
-		),
-		items AS (
-			SELECT oi.product_id, oi.quantity
-			FROM order_items oi
-			JOIN canceled_orders co ON oi.order_id = co.id
-		),
-		restock_totals AS (
-			SELECT product_id, SUM(quantity) AS quantity
-			FROM items
-			GROUP BY product_id
-		)
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM orders WHERE updated_at < NOW() - INTERVAL '15 minutes' AND (status = 'draft' OR (status = 'pending' AND payment_method = 'stripe'))`)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	var jobErr error
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		orderCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := s.cancelStaleOrder(orderCtx, id)
+		cancel()
+		if err != nil {
+			slog.ErrorContext(ctx, "Could not cancel stale order; inventory remains reserved", "order_id", id, "error", err)
+			jobErr = err
+		}
+	}
+	return jobErr
+}
+
+func (s *scheduleService) cancelStaleOrder(ctx context.Context, id string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var status string
+	var reference sql.NullString
+	err = tx.QueryRowContext(ctx, `SELECT status, payment_reference FROM orders WHERE id = $1 AND updated_at < NOW() - INTERVAL '15 minutes' AND (status = 'draft' OR (status = 'pending' AND payment_method = 'stripe')) FOR UPDATE`, id).Scan(&status, &reference)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.cancelExpiredPayment(ctx, status, reference); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
+		UPDATE orders
+		SET status = 'canceled', updated_at = NOW()
+		WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
 		UPDATE products
-		SET inventory = inventory + rt.quantity, updated_at = NOW()
-		FROM restock_totals rt
-		WHERE products.id = rt.product_id`)
-	return err
+		SET inventory = inventory + oi.quantity, updated_at = NOW()
+		FROM order_items oi
+		WHERE products.id = oi.product_id AND oi.order_id = $1`, id)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *scheduleService) cancelExpiredPayment(ctx context.Context, status string, reference sql.NullString) error {
+	if status != "pending" {
+		return nil
+	}
+	if !reference.Valid || reference.String == "" {
+		return fmt.Errorf("payment reference missing; manual reconciliation required")
+	}
+	return s.payment.CancelPaymentIntent(ctx, reference.String)
+
 }
 
 // Requested orders expire after seven days without an update. Their stock is already released.

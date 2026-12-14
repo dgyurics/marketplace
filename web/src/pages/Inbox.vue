@@ -15,7 +15,7 @@
         <h2>You're all caught up</h2>
         <p>Your messages and order updates will appear here.</p>
       </div>
-      <ul v-else class="conversation-rows" aria-label="Conversations">
+      <ul v-else class="conversation-rows">
         <li
           v-for="conversation in conversations"
           :key="conversation.id"
@@ -36,7 +36,6 @@
             type="button"
             :tabindex="0"
             class="delete-btn"
-            :aria-label="`Delete conversation: ${conversation.subject}`"
             title="Delete conversation"
             @click="removeConversation(conversation.id)"
           >

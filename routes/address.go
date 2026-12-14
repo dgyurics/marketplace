@@ -102,7 +102,12 @@ func (h *AddressRoutes) UpdateAddress(w http.ResponseWriter, r *http.Request) {
 
 func (h *AddressRoutes) RemoveAddress(w http.ResponseWriter, r *http.Request) {
 	addressID := r.PathValue("id")
-	if err := h.addressService.RemoveAddress(r.Context(), addressID); err != nil {
+	err := h.addressService.RemoveAddress(r.Context(), addressID)
+	if errors.Is(err, types.ErrNotFound) {
+		u.RespondWithError(w, r, http.StatusNotFound, err.Error())
+		return
+	}
+	if err != nil {
 		u.RespondWithError(w, r, http.StatusInternalServerError, err.Error())
 		return
 	}

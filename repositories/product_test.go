@@ -216,7 +216,7 @@ func TestProductImages(t *testing.T) {
 	second.Category = first.Category
 	third.Category = first.Category
 	first.SortOrder = 1
-	second.SortOrder = 2
+	second.SortOrder = 1 // Tied products must keep their ID order across pages.
 	third.SortOrder = 3
 	for _, product := range []*types.Product{first, second, third} {
 		require.NoError(t, repo.CreateProduct(ctx, product))

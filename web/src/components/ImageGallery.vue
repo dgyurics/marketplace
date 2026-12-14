@@ -1,65 +1,37 @@
 <template>
   <div class="image-gallery">
-    <div v-if="!images.length" class="no-images">
-      <p>No images uploaded yet</p>
-    </div>
-    <div v-else class="table-container">
-      <table class="images-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>URL</th>
-            <th>Type</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="image in images" :key="image.id" class="image-row">
-            <td class="id-cell">{{ image.id }}</td>
-            <td class="url-cell">
-              <span
-                class="url-link"
-                @mouseenter="showPreview(image, $event)"
-                @mouseleave="hidePreview"
-                @click="togglePreview(image, $event)"
-              >
-                {{ truncateUrl(image.url) }}
-              </span>
-            </td>
-            <td class="type-cell">{{ image.type }}</td>
-            <td class="actions-cell">
-              <button
-                type="button"
-                class="remove-btn"
-                title="Delete image"
-                @click="handleDelete(image.id)"
-              >
-                ×
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Image Preview Popup -->
-    <div v-if="previewImage" class="image-preview" :style="previewStyle" @click="hidePreview">
-      <img
-        :src="previewImage.url"
-        :alt="previewImage.alt_text || 'Preview'"
-        class="preview-img"
-        @load="adjustPreviewPosition"
-      />
-      <div class="preview-info">
-        <span class="preview-type">{{ previewImage.type }}</span>
-        <span class="preview-id">{{ previewImage.id }}</span>
-      </div>
-    </div>
+    <p v-if="!images.length" class="no-images">No images uploaded yet</p>
+    <ul v-else class="image-list">
+      <li v-for="image in images" :key="image.id" class="image-row">
+        <a
+          :href="image.url"
+          target="_blank"
+          rel="noopener"
+          class="image-link"
+          title="View full image"
+        >
+          <img :src="image.url" :alt="image.alt_text || image.type" loading="lazy" />
+        </a>
+        <span class="image-type">{{ image.type }}</span>
+        <button
+          type="button"
+          class="delete-btn"
+          title="Delete image"
+          :disabled="deletingId !== null"
+          :aria-busy="deletingId === image.id"
+          @click="handleDelete(image.id)"
+        >
+          <TrashIcon class="delete-icon" aria-hidden="true" />
+        </button>
+      </li>
+    </ul>
+    <p v-if="errorMessage" class="delete-error" role="alert">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { TrashIcon } from '@heroicons/vue/24/outline'
+import { ref } from 'vue'
 
 import { removeImage } from '@/services/api'
 import type { Image } from '@/types'
@@ -72,314 +44,103 @@ const emit = defineEmits<{
   'image-deleted': [imageId: string]
 }>()
 
-const previewImage = ref<Image | null>(null)
-const previewStyle = ref<Record<string, string | number>>({})
-const isClickPreview = ref(false)
-
-const truncateUrl = (url: string) => {
-  if (url.length <= 50) return url
-  return `${url.substring(0, 47)}...`
-}
+const deletingId = ref<string | null>(null)
+const errorMessage = ref('')
 
 const handleDelete = async (imageId: string) => {
+  deletingId.value = imageId
+  errorMessage.value = ''
   try {
     await removeImage(imageId)
     emit('image-deleted', imageId)
   } catch {
-    // Handle error silently, consistent with other error handling in the app
+    errorMessage.value = 'Could not delete the image. Please try again.'
+  } finally {
+    deletingId.value = null
   }
 }
-
-const showPreview = (image: Image, event: Event) => {
-  if (isClickPreview.value) return // Don't show hover preview if click preview is active
-
-  previewImage.value = image
-  updatePreviewPosition(event)
-}
-
-const hidePreview = () => {
-  if (isClickPreview.value) return // Don't hide if it's a click preview
-  previewImage.value = null
-}
-
-const togglePreview = (image: Image, event: Event) => {
-  if (previewImage.value && previewImage.value.id === image.id && isClickPreview.value) {
-    // Clicking on the same image again - hide preview
-    previewImage.value = null
-    isClickPreview.value = false
-  } else {
-    // Show click preview
-    previewImage.value = image
-    isClickPreview.value = true
-    updatePreviewPosition(event)
-  }
-}
-
-const updatePreviewPosition = (event: Event) => {
-  const rect = (event.target as HTMLElement).getBoundingClientRect()
-  const viewportWidth = window.innerWidth
-  const viewportHeight = window.innerHeight
-
-  let left = rect.right + 10
-  let top = rect.top
-
-  // Adjust if preview would go off-screen
-  if (left + 300 > viewportWidth) {
-    left = rect.left - 310
-  }
-
-  if (top + 200 > viewportHeight) {
-    top = viewportHeight - 220
-  }
-
-  previewStyle.value = {
-    position: 'fixed',
-    left: `${left}px`,
-    top: `${top}px`,
-    zIndex: 1000,
-  }
-}
-
-const adjustPreviewPosition = () => {
-  // Called when image loads to readjust position if needed
-  if (previewImage.value) {
-    const preview = document.querySelector('.image-preview')
-    if (preview) {
-      const rect = preview.getBoundingClientRect()
-      const viewportWidth = window.innerWidth
-      const viewportHeight = window.innerHeight
-
-      let { left, top } = previewStyle.value
-      left = parseInt(String(left))
-      top = parseInt(String(top))
-
-      if (rect.right > viewportWidth) {
-        left = viewportWidth - rect.width - 10
-      }
-      if (rect.bottom > viewportHeight) {
-        top = viewportHeight - rect.height - 10
-      }
-
-      previewStyle.value = {
-        ...previewStyle.value,
-        left: `${left}px`,
-        top: `${top}px`,
-      }
-    }
-  }
-}
-
-// Hide click preview when clicking outside
-const handleClickOutside = (event: Event) => {
-  const target = event.target as HTMLElement
-  if (
-    isClickPreview.value &&
-    target &&
-    !target.closest('.image-preview') &&
-    !target.closest('.url-link')
-  ) {
-    previewImage.value = null
-    isClickPreview.value = false
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
 </script>
 
 <style scoped>
 .image-gallery {
   margin: 20px 0;
-}
-
-.image-gallery h3 {
-  margin: 0 0 15px 0;
-  font-size: 16px;
-  color: var(--text-color);
+  min-width: 0;
 }
 
 .no-images {
+  padding: 24px;
   text-align: center;
-  padding: 40px 20px;
   color: var(--muted-text-color);
-  font-style: italic;
+  background: var(--subtle-background);
   border: 1px solid var(--border-color);
   border-radius: var(--control-radius);
-  background-color: var(--subtle-background);
 }
 
-.table-container {
+.image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.image-row {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--control-radius);
-  overflow-x: auto;
-  background-color: var(--surface-background);
+  background: var(--surface-background);
 }
 
-.images-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+.image-link {
+  flex: none;
+  border-radius: var(--control-radius);
 }
 
-.images-table th {
-  background-color: var(--subtle-background);
-  padding: 12px 8px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--muted-text-color);
-  border-bottom: 2px solid var(--border-color);
-}
-
-.images-table td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--border-color);
-  vertical-align: middle;
-}
-
-.image-row:hover {
-  background-color: var(--subtle-background);
-}
-
-.id-cell {
-  font-family: 'Roboto Mono', monospace;
-  font-size: 12px;
-  color: var(--muted-text-color);
-  width: 120px;
-}
-
-.url-cell {
-  min-width: 200px;
-  max-width: 300px;
-}
-
-.url-link {
-  color: var(--accent-color);
-  cursor: pointer;
-  text-decoration: underline;
-  font-family: 'Roboto Mono', monospace;
-  font-size: 12px;
+.image-link img {
   display: block;
-  word-break: break-all;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: var(--control-radius);
+  background: var(--image-background);
 }
 
-.url-link:hover {
-  color: var(--accent-hover-color);
-  background-color: var(--accent-background);
-  padding: 2px 4px;
-  border-radius: 3px;
-}
-
-.type-cell {
-  width: 100px;
+.image-type {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
   text-transform: capitalize;
-  color: var(--muted-text-color);
 }
 
-.actions-cell {
-  width: 40px;
-  text-align: center;
-  padding: 10px 4px;
-}
-
-.remove-btn {
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: none;
-  color: var(--text-color);
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: bold;
+.delete-btn {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
-  flex-shrink: 0;
+  background: transparent;
+  color: var(--disabled-text-color);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
 }
 
-.remove-btn:hover {
-  color: var(--text-color);
+.delete-btn:hover:not(:disabled) {
+  background: var(--accent-background);
+  color: var(--accent-color);
 }
 
-/* Image Preview Popup */
-.image-preview {
-  position: fixed;
-  background: var(--surface-background);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  max-width: 300px;
-  cursor: pointer;
-  animation: fadeIn 0.2s ease-out;
+.delete-icon {
+  width: 18px;
+  height: 18px;
 }
 
-.preview-img {
-  width: 100%;
-  max-width: 300px;
-  max-height: 200px;
-  object-fit: cover;
-  display: block;
-}
-
-.preview-info {
-  padding: 8px 12px;
-  background-color: var(--subtle-background);
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.preview-type {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--muted-text-color);
-}
-
-.preview-id {
-  font-family: 'Roboto Mono', monospace;
-  font-size: 11px;
-  color: var(--muted-text-color);
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .table-container {
-    font-size: 12px;
-  }
-
-  .images-table th,
-  .images-table td {
-    padding: 8px 4px;
-  }
-
-  .id-cell {
-    width: 80px;
-  }
-
-  .url-cell {
-    min-width: 150px;
-    max-width: 200px;
-  }
-
-  .image-preview {
-    max-width: 250px;
-  }
+.delete-error {
+  margin-top: 12px;
+  color: var(--error-color);
 }
 </style>

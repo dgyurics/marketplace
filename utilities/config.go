@@ -190,7 +190,7 @@ func loadAssistantConfig() types.AssistantConfig {
 	return types.AssistantConfig{
 		Enabled: true,
 		BaseURL: getEnvOrDefault("ASSISTANT_BASE_URL", "https://api.openai.com/v1/responses"),
-		Model:   getEnvOrDefault("ASSISTANT_MODEL", "gpt-5-mini"),
+		Model:   getEnvOrDefault("ASSISTANT_MODEL", "gpt-6.1-terra"),
 		APIKey:  mustLookupEnv("ASSISTANT_API_KEY"),
 	}
 }
