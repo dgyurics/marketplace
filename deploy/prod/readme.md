@@ -1,49 +1,42 @@
-# Run Marketplace with Docker
+# Production Deployment
 
-Install Docker and Docker Compose, then run these commands from the `deploy/prod` directory of the Marketplace repository.
-
-## Configure
+Install Docker with Compose, Git, Make, and OpenSSL. Run these commands on your server:
 
 ```sh
-cp example.env .env
+git clone https://github.com/dgyurics/marketplace.git
+cd marketplace
+make setup-prod
 ```
 
-Edit `.env` before starting:
-
-- Set `BASE_URL` to the address people will use to access Marketplace: for example, `http://192.168.1.10:8080` on your LAN or `https://marketly.com` with a domain and HTTPS reverse proxy.
-- Set `POSTGRES_PASSWORD` to a password of your choice.
-- Set `HMAC_SECRET`, `IMGPROXY_KEY`, and `IMGPROXY_SALT` to three different secret values. Run `openssl rand -hex 32` three times from any directory, then copy one result into each setting in `.env`.
-- Configure Stripe and email with your own credentials, or set `STRIPE_ENABLED=false` and `MAIL_ENABLED=false`. To accept orders without Stripe, set `PAYMENT_ON_DELIVERY_ENABLED=true`.
-
-Marketplace listens on port `8080` by default. To change it, set `MARKETPLACE_LISTEN` in `.env`. For direct LAN access, include that port in `BASE_URL`; behind a reverse proxy, use the public domain instead.
-
-## Start
+Set `BASE_URL` in `deploy/prod/.env` to your site's address, then start:
 
 ```sh
-docker compose up -d --build
+make prod
 ```
 
-Open `BASE_URL` in your browser. The first build may take a while.
+Open your site and log in with `admin@marketplace.com` / `admin`. Change the admin password before making the site public.
 
-## Domain and HTTPS
+Setup generates secrets and signing keys once. Keep `deploy/prod/.env` and the keys; repeating setup preserves them. Database tables are created automatically. Pay on delivery works by default.
 
-To access Marketplace using a domain, point the domain to your server and use a reverse proxy such as [Caddy](https://caddyserver.com/) or [Nginx](https://nginx.org/) to provide HTTPS and forward requests to Marketplace's HTTP port.
+## HTTPS
 
-Set `BASE_URL` in `.env` to your HTTPS address, for example `https://marketly.com`, then run `docker compose up -d`.
+Point your domain to the server. Use a reverse proxy such as Caddy or Nginx to provide HTTPS and forward requests to port **8080**. Set `BASE_URL` to your HTTPS address.
+
+For LAN access, use an address such as `http://192.168.1.10:8080`. Change `MARKETPLACE_LISTEN` in `.env` to use a different port.
 
 ## Update
 
-Pull the latest repository changes, then rebuild and restart:
-
 ```sh
 git pull
-docker compose up -d --build
+make prod
 ```
 
-Your database and uploaded images are stored in Docker volumes and remain in place when containers are recreated. Keep your `.env` and secret values when updating.
+Database contents and uploaded images are preserved in Docker volumes.
 
-## Stop
+## Optional services
 
-```sh
-docker compose down
-```
+Edit `deploy/prod/.env`, then run `make prod`:
+
+- **Stripe:** set `STRIPE_ENABLED=true`, your secret and publishable keys, and the webhook signing secret. Configure Stripe's webhook URL as `BASE_URL/api/payment/events`.
+- **Email:** set `MAIL_ENABLED=true` and your SMTP settings.
+- **Background removal:** set `IMAGE_TRANSFORM_ENABLED=true` and `COMPOSE_PROFILES=rembg`. The first build downloads the model and can take several minutes.
