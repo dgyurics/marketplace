@@ -9,8 +9,10 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"os"
 	"os/signal"
 	"syscall"
@@ -23,6 +25,7 @@ import (
 	"github.com/dgyurics/marketly/services"
 	"github.com/dgyurics/marketly/types"
 	"github.com/dgyurics/marketly/utilities"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func main() {
@@ -50,6 +53,10 @@ func main() {
 		slog.Error("Failed to run migrations", "error", err)
 		os.Exit(1)
 	}
+	if err := createInitialAdmin(ctx, repositories.NewUserRepository(dbPool), config.Environment); err != nil {
+		slog.Error("Failed to create initial administrator", "error", err)
+		os.Exit(1)
+	}
 
 	// Initialize services
 	services := initializeServices(dbPool, config)
@@ -65,6 +72,43 @@ func main() {
 		}
 	}()
 	gracefulShutdown(server, cancel)
+}
+
+type initialAdminRepository interface {
+	GetAllAdmins(context.Context) ([]types.User, error)
+	CreateUser(context.Context, *types.User) error
+}
+
+func createInitialAdmin(ctx context.Context, repo initialAdminRepository, environment types.Environment) error {
+	admins, err := repo.GetAllAdmins(ctx)
+	if err != nil || len(admins) > 0 {
+		return err
+	}
+
+	email, password := os.Getenv("INITIAL_ADMIN_EMAIL"), os.Getenv("INITIAL_ADMIN_PASSWORD")
+	if environment == types.Development && email == "" && password == "" {
+		email, password = "admin@marketly.com", "admin"
+	}
+	address, err := mail.ParseAddress(email)
+	if err != nil || address.Address != email {
+		return fmt.Errorf("set INITIAL_ADMIN_EMAIL to a valid email address")
+	}
+	if environment != types.Development && len(password) < 12 {
+		return fmt.Errorf("set INITIAL_ADMIN_PASSWORD to at least 12 characters")
+	}
+	if password == "" {
+		return fmt.Errorf("set INITIAL_ADMIN_PASSWORD")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("hash initial administrator password: %w", err)
+	}
+	id, err := utilities.GenerateIDString()
+	if err != nil {
+		return err
+	}
+	passwordHash := string(hash)
+	return repo.CreateUser(ctx, &types.User{ID: id, Email: &email, PasswordHash: &passwordHash, Role: types.RoleAdmin, Verified: true})
 }
 
 // initializeServer sets up the database, services, and HTTP server
