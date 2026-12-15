@@ -172,8 +172,7 @@ func (s *scheduleService) cancelExpiredPayment(ctx context.Context, status strin
 // Requested orders expire after seven days without an update. Their stock is already released.
 func (s *scheduleService) removeStaleRequestedOrders(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `
-		UPDATE orders
-		SET status = 'canceled', updated_at = NOW()
+		DELETE FROM orders
 		WHERE status = 'requested' AND updated_at < NOW() - INTERVAL '7 days'`)
 	return err
 }
