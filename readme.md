@@ -4,6 +4,8 @@
 
 A self-hosted e-commerce framework designed for local businesses and community commerce. Minimal external dependencies and maximum self-reliance. See [https://marketly.sh](https://marketly.sh)
 
+See the [Marketly showcase](showcase/readme.md) for a tour of the storefront and admin features, or [explore the live storefront](https://app.marketly.sh/).
+
 ## Features
 
 | Feature | Self-Hosted | Notes |
