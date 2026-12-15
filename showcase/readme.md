@@ -4,13 +4,23 @@ Marketly is a self-hosted marketplace for local businesses and community commerc
 
 **[Explore the live storefront](https://app.marketly.sh/)** · **[Set up Marketly](../deploy/prod/readme.md)** · **[Develop locally](../deploy/local/readme.md)**
 
+![Marketly storefront with featured products](storefront.jpg)
+
+The screenshots below show the live Marketly site. Products and prices may change over time.
+
 ## For shoppers
 
 Browse the storefront by category, discover featured products, and open an item to see its photos, description, price, and available purchase options. Marketly supports carts and checkout, as well as offers and messaging.
 
+![Product details with photos, pricing, and purchase options](product.jpg)
+
 ## For shop operators
 
 Use the admin area to create and manage products and categories, review orders and offers, manage users, and configure shipping zones. Products can be featured on the storefront, offered at a member price, or made available to borrow.
+
+![Admin overview with links to store management](admin-overview.jpg)
+
+![Admin product management page](admin-products.jpg)
 
 ## Run your own
 
