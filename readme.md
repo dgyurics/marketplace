@@ -28,7 +28,6 @@ A self-hosted e-commerce framework designed for local businesses and community c
 * Geographic access control via Nginx and GeoIP2
 * Product full-text search
 * Simplify configuration & deployment to the max
-* Admin and seller feature showcase
 
 ## Local Development
 
