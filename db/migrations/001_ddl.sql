@@ -26,6 +26,9 @@ CREATE TABLE products (
     id BIGINT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     price BIGINT NOT NULL,
+    member_price BIGINT,
+    member_only BOOLEAN NOT NULL DEFAULT false,
+    borrow_only BOOLEAN NOT NULL DEFAULT false,
     summary TEXT,
     description TEXT,
     details JSONB DEFAULT '{}'::jsonb NOT NULL,
@@ -135,7 +138,6 @@ CREATE TABLE cart_items (
     user_id BIGINT,
     product_id BIGINT,
     quantity INT NOT NULL,
-    unit_price BIGINT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     PRIMARY KEY (user_id, product_id),
@@ -153,7 +155,6 @@ CREATE TABLE addresses (
     state VARCHAR(10), -- state, county, province, region
     postal_code VARCHAR(20) NOT NULL,
     country CHAR(2) NOT NULL, -- ISO 3166-1 alpha-2 country code
-    email VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
@@ -183,6 +184,7 @@ CREATE TABLE orders (
     status order_status_enum NOT NULL DEFAULT 'draft',
     idempotency_key VARCHAR(64),
     payment_method payment_method_enum, -- NULL when status is 'draft'
+    payment_reference TEXT,
     payment_status payment_status_enum NOT NULL DEFAULT 'unpaid',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -212,44 +214,30 @@ CREATE TABLE order_items (
 CREATE INDEX idx_order_items_product_id_quantity
 ON order_items (product_id, quantity);
 
-CREATE TABLE requested_items (
-    order_id BIGINT NOT NULL,
-    product_id BIGINT NOT NULL,
-    quantity INT NOT NULL,
-    unit_price BIGINT NOT NULL,
-    PRIMARY KEY (order_id, product_id),
-    FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
-    FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
-);
-
--- View simplifies fetching product details including total sold count
--- Product images are loaded directly from images by the repositories.
+-- View simplifies fetching product details.
 CREATE OR REPLACE VIEW v_products AS
 SELECT
     p.id,
     p.name,
     p.price,
-    COALESCE(p.summary, '') AS summary,
-    COALESCE(p.description, '') AS description,
+    p.member_price,
+    p.member_only,
+    p.borrow_only,
+    p.summary,
+    p.description,
     p.details,
     p.category_id,
     p.inventory,
     p.cart_limit,
-    COALESCE(p.tax_code, '') AS tax_code,
+    p.tax_code,
     p.featured,
     p.negotiable,
     p.sort_order,
     c.slug AS category_slug,
-    COALESCE(order_stats.total_sold, 0) AS total_sold,
     p.created_at,
     p.status
 FROM products p
 LEFT JOIN categories c ON p.category_id = c.id
-LEFT JOIN (
-    SELECT product_id, sum(oi.quantity) AS total_sold
-    FROM order_items oi
-    GROUP BY product_id
-) order_stats ON order_stats.product_id = p.id
 WHERE p.status <> 'archived';
 
 -- View simplifies populating order items array when fetching orders
