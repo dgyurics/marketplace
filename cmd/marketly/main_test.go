@@ -4,55 +4,46 @@ import (
 	"context"
 	"testing"
 
+	"github.com/dgyurics/marketly/services"
 	"github.com/dgyurics/marketly/types"
-	"github.com/dgyurics/marketly/utilities"
-	"golang.org/x/crypto/bcrypt"
 )
 
-type adminTestRepository struct {
+type adminTestUserService struct {
+	services.UserService
 	admins  []types.User
 	created *types.User
 }
 
-func (r *adminTestRepository) GetAllAdmins(context.Context) ([]types.User, error) {
-	return r.admins, nil
+func (s *adminTestUserService) GetAllAdmins(context.Context) ([]types.User, error) {
+	return s.admins, nil
 }
 
-func (r *adminTestRepository) CreateUser(_ context.Context, user *types.User) error {
-	r.created = user
+func (s *adminTestUserService) CreateUser(_ context.Context, user *types.User) error {
+	s.created = user
 	return nil
 }
 
 func TestCreateInitialAdmin(t *testing.T) {
-	utilities.InitIDGenerator(0)
-	t.Run("production creates a verified admin with a hashed password", func(t *testing.T) {
-		t.Setenv("INITIAL_ADMIN_EMAIL", "owner@example.com")
-		t.Setenv("INITIAL_ADMIN_PASSWORD", "a-secure-password")
-		repo := &adminTestRepository{}
-		if err := createInitialAdmin(context.Background(), repo, types.Production); err != nil {
+	t.Run("production creates a verified admin using configured credentials", func(t *testing.T) {
+		service := &adminTestUserService{}
+		email, password := "owner@example.com", "a-secure-password"
+		if err := createInitialAdmin(context.Background(), service, email, password, types.Production); err != nil {
 			t.Fatal(err)
 		}
-		if repo.created == nil || repo.created.Role != types.RoleAdmin || !repo.created.Verified || *repo.created.Email != "owner@example.com" {
-			t.Fatalf("unexpected administrator: %+v", repo.created)
-		}
-		if err := bcrypt.CompareHashAndPassword([]byte(*repo.created.PasswordHash), []byte("a-secure-password")); err != nil {
-			t.Fatal(err)
+		if service.created == nil || service.created.Role != types.RoleAdmin || !service.created.Verified || *service.created.Email != email || *service.created.Password != password {
+			t.Fatalf("unexpected administrator: %+v", service.created)
 		}
 	})
 	t.Run("existing admin is left unchanged", func(t *testing.T) {
-		t.Setenv("INITIAL_ADMIN_EMAIL", "")
-		t.Setenv("INITIAL_ADMIN_PASSWORD", "")
-		repo := &adminTestRepository{admins: []types.User{{Role: types.RoleAdmin}}}
-		if err := createInitialAdmin(context.Background(), repo, types.Production); err != nil || repo.created != nil {
+		service := &adminTestUserService{admins: []types.User{{Role: types.RoleAdmin}}}
+		if err := createInitialAdmin(context.Background(), service, "", "", types.Production); err != nil || service.created != nil {
 			t.Fatalf("existing administrator changed: %v", err)
 		}
 	})
 	t.Run("production rejects missing or weak credentials", func(t *testing.T) {
 		for _, tc := range []struct{ email, password string }{{"", "strong-password"}, {"owner@example.com", "admin"}} {
-			t.Setenv("INITIAL_ADMIN_EMAIL", tc.email)
-			t.Setenv("INITIAL_ADMIN_PASSWORD", tc.password)
-			repo := &adminTestRepository{}
-			if err := createInitialAdmin(context.Background(), repo, types.Production); err == nil || repo.created != nil {
+			service := &adminTestUserService{}
+			if err := createInitialAdmin(context.Background(), service, tc.email, tc.password, types.Production); err == nil || service.created != nil {
 				t.Fatal("expected invalid credentials to be rejected")
 			}
 		}

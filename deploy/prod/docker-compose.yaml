@@ -50,6 +50,8 @@ services:
         compress: "true"
     env_file:
       - .env
+    environment:
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
     deploy:
       resources:
         limits:
