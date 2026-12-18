@@ -8,17 +8,7 @@ cd marketly
 make setup-prod
 ```
 
-Set `BASE_URL` and `INITIAL_ADMIN_EMAIL` in `deploy/prod/.env`. On first run, provide the initial administrator password in your shell without saving it to a file:
-
-```bash
-read -rsp "Initial administrator password: " INITIAL_ADMIN_PASSWORD
-printf '\n'
-export INITIAL_ADMIN_PASSWORD
-make prod
-unset INITIAL_ADMIN_PASSWORD
-```
-
-Use a password of at least 12 characters. Open your site and log in with the initial administrator email from `.env` and the password you entered. The password is used only when the database has no administrator; it is not saved in `.env`, and existing installations keep their current administrator credentials.
+Set `BASE_URL` in `deploy/prod/.env`, then run `make prod`. On first run, the initial administrator credentials are `admin@marketly.com` / `admin` in every environment. Sign in and change the password immediately. These defaults are used only when the database has no administrator; existing installations keep their current administrator credentials.
 
 ## HTTPS
 

@@ -24,28 +24,22 @@ func (s *adminTestUserService) CreateUser(_ context.Context, user *types.User) e
 }
 
 func TestCreateInitialAdmin(t *testing.T) {
-	t.Run("production creates a verified admin using configured credentials", func(t *testing.T) {
+	t.Run("uses default credentials in every environment", func(t *testing.T) {
 		service := &adminTestUserService{}
-		email, password := "owner@example.com", "a-secure-password"
-		if err := createInitialAdmin(context.Background(), service, email, password, types.Production); err != nil {
-			t.Fatal(err)
-		}
-		if service.created == nil || service.created.Role != types.RoleAdmin || !service.created.Verified || *service.created.Email != email || *service.created.Password != password {
-			t.Fatalf("unexpected administrator: %+v", service.created)
+		for _, environment := range []types.Environment{types.Development, types.Production} {
+			if err := createInitialAdmin(context.Background(), service); err != nil {
+				t.Fatal(err)
+			}
+			if service.created == nil || service.created.Role != types.RoleAdmin || !service.created.Verified || *service.created.Email != "admin@marketly.com" || *service.created.Password != "admin" {
+				t.Fatalf("unexpected administrator for %s: %+v", environment, service.created)
+			}
+			service.created = nil
 		}
 	})
 	t.Run("existing admin is left unchanged", func(t *testing.T) {
 		service := &adminTestUserService{admins: []types.User{{Role: types.RoleAdmin}}}
-		if err := createInitialAdmin(context.Background(), service, "", "", types.Production); err != nil || service.created != nil {
+		if err := createInitialAdmin(context.Background(), service); err != nil || service.created != nil {
 			t.Fatalf("existing administrator changed: %v", err)
-		}
-	})
-	t.Run("production rejects missing or weak credentials", func(t *testing.T) {
-		for _, tc := range []struct{ email, password string }{{"", "strong-password"}, {"owner@example.com", "admin"}} {
-			service := &adminTestUserService{}
-			if err := createInitialAdmin(context.Background(), service, tc.email, tc.password, types.Production); err == nil || service.created != nil {
-				t.Fatal("expected invalid credentials to be rejected")
-			}
 		}
 	})
 }

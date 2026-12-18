@@ -9,10 +9,8 @@ package main
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"log/slog"
 	"net/http"
-	"net/mail"
 	"os"
 	"os/signal"
 	"syscall"
@@ -53,7 +51,7 @@ func main() {
 		os.Exit(1)
 	}
 	services := initializeServices(dbPool, config)
-	if err := createInitialAdmin(ctx, services.User, os.Getenv("INITIAL_ADMIN_EMAIL"), os.Getenv("INITIAL_ADMIN_PASSWORD"), config.Environment); err != nil {
+	if err := createInitialAdmin(ctx, services.User); err != nil {
 		slog.Error("Failed to create initial administrator", "error", err)
 		os.Exit(1)
 	}
@@ -71,7 +69,7 @@ func main() {
 	gracefulShutdown(server, cancel)
 }
 
-func createInitialAdmin(ctx context.Context, userService services.UserService, email, password string, environment types.Environment) error {
+func createInitialAdmin(ctx context.Context, userService services.UserService) error {
 	admins, err := userService.GetAllAdmins(ctx)
 	if err != nil {
 		return err
@@ -80,18 +78,7 @@ func createInitialAdmin(ctx context.Context, userService services.UserService, e
 		return nil
 	}
 
-	if environment == types.Development && email == "" && password == "" {
-		email, password = "admin@marketly.com", "admin"
-	}
-	if address, err := mail.ParseAddress(email); err != nil || address.Address != email {
-		return fmt.Errorf("set INITIAL_ADMIN_EMAIL to a valid email address")
-	}
-	if environment != types.Development && len(password) < 12 {
-		return fmt.Errorf("set INITIAL_ADMIN_PASSWORD to at least 12 characters")
-	}
-	if password == "" {
-		return fmt.Errorf("set INITIAL_ADMIN_PASSWORD")
-	}
+	email, password := "admin@marketly.com", "admin"
 	return userService.CreateUser(ctx, &types.User{
 		Email:    &email,
 		Password: &password,
