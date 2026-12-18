@@ -35,12 +35,13 @@ const (
 
 // Notification templates (rendered in the user inbox)
 const (
-	NotifyOrderConf   HtmlTemplate = "notify_order_confirmation.html"
-	NotifyOrderUpdate HtmlTemplate = "notify_order_update.html"
-	NotifyOrderRecv   HtmlTemplate = "notify_order_received.html"
-	NotifyOfferUpdate HtmlTemplate = "notify_offer_update.html"
-	NotifyOfferConf   HtmlTemplate = "notify_offer_confirmation.html"
-	NotifyOfferRecv   HtmlTemplate = "notify_offer_received.html"
+	NotifyOrderConf    HtmlTemplate = "notify_order_confirmation.html"
+	NotifyOrderRequest HtmlTemplate = "notify_order_request.html"
+	NotifyOrderUpdate  HtmlTemplate = "notify_order_update.html"
+	NotifyOrderRecv    HtmlTemplate = "notify_order_received.html"
+	NotifyOfferUpdate  HtmlTemplate = "notify_offer_update.html"
+	NotifyOfferConf    HtmlTemplate = "notify_offer_confirmation.html"
+	NotifyOfferRecv    HtmlTemplate = "notify_offer_received.html"
 )
 
 // TemplateService renders named HTML templates with the provided data.

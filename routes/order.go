@@ -131,7 +131,11 @@ func (h *OrderRoutes) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderRoutes) notifyOrderCreated(ctx context.Context, order types.Order) {
-	go h.notificationService.NotifyOrder(order.UserID, services.SubjectOrderConf, services.NotifyOrderConf, order)
+	template := services.NotifyOrderConf
+	if *order.Status == types.OrderRequested {
+		template = services.NotifyOrderRequest
+	}
+	go h.notificationService.NotifyOrder(order.UserID, services.SubjectOrderConf, template, order)
 
 	admins, err := h.userService.GetAllAdmins(ctx)
 	if err != nil {

@@ -122,9 +122,13 @@ func TestCheckoutOnDeliveryStatus(t *testing.T) {
 			h.CheckoutOnDelivery(w, r)
 			require.Equal(t, http.StatusOK, w.Code)
 			require.JSONEq(t, `{"order_id":"order-1"}`, w.Body.String())
+			template := services.NotifyOrderConf
+			if status == types.OrderRequested {
+				template = services.NotifyOrderRequest
+			}
 			select {
 			case got := <-notifications.sent:
-				require.Equal(t, services.NotifyOrderConf, got)
+				require.Equal(t, template, got)
 			case <-time.After(time.Second):
 				t.Fatal("notification not sent")
 			}
