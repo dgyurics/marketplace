@@ -60,10 +60,7 @@ export function useStripeCheckout(paymentFormRef: Ref<PaymentFormRef | null>) {
       await paymentFormRef.value.confirmPayment(checkoutStore.order_id, () =>
         checkoutStore.fetchStripeIntent()
       )
-      router.push({
-        path: '/checkout/confirmation',
-        query: { order_id: checkoutStore.order_id },
-      })
+      router.push('/checkout/confirmation')
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Payment failed.'
       checkoutStore.paymentError = message
