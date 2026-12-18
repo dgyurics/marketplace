@@ -40,7 +40,7 @@ const goToProductPage = () => {
   router.push(`/products/${props.product.id}`)
 }
 
-const imgURL = computed(() => props.product.images.find((img) => img.type === 'gallery')?.url ?? '')
+const imgURL = computed(() => props.product.images.find((img) => img.type === 'hero')?.url ?? '')
 </script>
 
 <style scoped>
