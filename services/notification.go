@@ -108,9 +108,10 @@ func (s *notificationService) NotifyOrder(to, subject string, template HtmlTempl
 		path = "admin/orders"
 	}
 	detailsLink := fmt.Sprintf("%s/%s/%s", s.baseURL, path, order.ID)
-	data := map[string]string{
+	data := map[string]interface{}{
 		"Status":      string(*order.Status),
 		"DetailsLink": detailsLink,
+		"IsRequested": *order.Status == types.OrderRequested,
 	}
 
 	// Send the actual notification out

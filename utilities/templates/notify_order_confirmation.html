@@ -1,3 +1,7 @@
 <!-- Order Confirmation sent to customer after placing an order successfully -->
+{{if .IsRequested}}
+<p>We received your order request. It is awaiting seller approval, and inventory is not reserved until it is approved.</p>
+{{else}}
 <p>We received your order and are now processing it.</p>
+{{end}}
 <p>Details can be found here: <a href="{{.DetailsLink}}">{{.DetailsLink}}</a></p>

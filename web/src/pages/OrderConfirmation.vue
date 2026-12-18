@@ -2,29 +2,35 @@
   <div class="container checkout-page">
     <div class="checkout-panel checkout-confirmation">
       <CheckCircleIcon class="confirmation-icon" />
-      <h1>Order confirmed</h1>
-      <p>A notification has been sent to your account.</p>
+      <h1>{{ order?.status === 'requested' ? 'Order request received' : 'Order confirmed' }}</h1>
+      <p v-if="order?.status === 'requested'">
+        This order is awaiting seller approval. Inventory is not reserved until the order is
+        approved.
+      </p>
+      <p v-else>A notification has been sent to your account.</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { CheckCircleIcon } from '@heroicons/vue/24/outline'
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
 
-import { getOrderOwner } from '@/services/api'
+import { getOrderOwner, getOrderPublic } from '@/services/api'
 import { useCartStore } from '@/store/cart'
 import { useCheckoutStore } from '@/store/checkout'
 import { useInboxStore } from '@/store/inbox'
+import type { Order } from '@/types'
 
 const route = useRoute()
 
 const checkoutStore = useCheckoutStore()
 const cartStore = useCartStore()
 const inboxStore = useInboxStore()
+const order = ref<Order | null>(null)
 
 // Sample redirect URL
 // https://selfco.io/checkout/payment/checkout/confirmation?
@@ -42,13 +48,19 @@ onMounted(async () => {
   const { redirect_status, order_id, payment_intent_client_secret } = route.query
   if (!order_id) return
 
-  const order = await getOrderOwner(order_id as string)
+  try {
+    order.value = await getOrderOwner(order_id as string)
+  } catch (error: any) {
+    const status = error.response?.status
+    if (status !== 401 && status !== 404) throw error
+    order.value = await getOrderPublic(order_id as string)
+  }
 
-  if (redirect_status === 'failed') {
+  if (redirect_status === 'failed' && order.value) {
     // Restore state so the retry reuses this order and its PaymentIntent
     // rather than creating a second one.
-    checkoutStore.shippingAddress = order.address
-    checkoutStore.order_id = order.id
+    checkoutStore.shippingAddress = order.value.address
+    checkoutStore.order_id = order.value.id
     checkoutStore.stripe_client_secret = payment_intent_client_secret as string
     checkoutStore.paymentError = 'Payment failed.'
     router.push('/checkout/payment')

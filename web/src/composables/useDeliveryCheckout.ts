@@ -40,7 +40,7 @@ export function useDeliveryCheckout() {
 
     try {
       await confirmWithRetry()
-      router.push('/checkout/confirmation')
+      router.push({ path: '/checkout/confirmation', query: { order_id: checkoutStore.order_id } })
     } catch {
       checkoutStore.paymentError = 'Unable to place order.'
     } finally {
