@@ -9,6 +9,10 @@
             {{ (order.status ?? 'pending').toUpperCase() }}
           </span>
         </div>
+        <p v-if="order.status === 'requested'" class="requested-note">
+          This order is awaiting seller approval. Inventory is not reserved until the order is
+          approved.
+        </p>
       </div>
 
       <div class="order-info">
@@ -186,6 +190,11 @@ onMounted(() => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.5px;
+}
+.requested-note {
+  margin: 16px 0 0;
+  color: var(--muted-text-color);
+  font-size: 13px;
 }
 .order-info,
 .address-section,
