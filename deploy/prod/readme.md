@@ -8,13 +8,13 @@ cd marketly
 make setup-prod
 ```
 
-Set `BASE_URL` in `deploy/prod/.env` to your site's address, then start:
+Set `BASE_URL` in `deploy/prod/.env`, then start Marketly:
 
 ```sh
 make prod
 ```
 
-Open your site and log in with `admin@marketly.com` / `admin`. Change the admin password before making the site public.
+On first run, log in with `admin@marketly.com` / `admin` and change the password. These defaults are used only when the database has no administrator; existing installations keep their current credentials.
 
 ## HTTPS
 

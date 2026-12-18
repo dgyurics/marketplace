@@ -50,9 +50,11 @@ func main() {
 		slog.Error("Failed to run migrations", "error", err)
 		os.Exit(1)
 	}
-
-	// Initialize services
 	services := initializeServices(dbPool, config)
+	if err := createInitialAdmin(ctx, services.User); err != nil {
+		slog.Error("Failed to create initial administrator", "error", err)
+		os.Exit(1)
+	}
 
 	// Start schedule service
 	go services.Schedule.Start(ctx)
@@ -65,6 +67,24 @@ func main() {
 		}
 	}()
 	gracefulShutdown(server, cancel)
+}
+
+func createInitialAdmin(ctx context.Context, userService services.UserService) error {
+	admins, err := userService.GetAllAdmins(ctx)
+	if err != nil {
+		return err
+	}
+	if len(admins) > 0 {
+		return nil
+	}
+
+	email, password := "admin@marketly.com", "admin"
+	return userService.CreateUser(ctx, &types.User{
+		Email:    &email,
+		Password: &password,
+		Role:     types.RoleAdmin,
+		Verified: true,
+	})
 }
 
 // initializeServer sets up the database, services, and HTTP server
