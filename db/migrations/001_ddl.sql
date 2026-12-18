@@ -107,7 +107,7 @@ SELECT
     updated_at
 FROM users;
 
-CREATE UNLOGGED TABLE refresh_tokens (
+CREATE TABLE refresh_tokens (
     id BIGINT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     token_hash TEXT NOT NULL,
